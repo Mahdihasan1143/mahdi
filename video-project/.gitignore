@@ -1,0 +1,7 @@
+# Downloaded/rendered media is not committed (size + copyright)
+footage/
+preview/
+*.mp4
+*.mov
+*.m4a
+*.jpg
