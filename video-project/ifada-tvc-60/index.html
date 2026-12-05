@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>IFADA Solar — TVC 60s</title>
+<style>
+  @font-face { font-family: "Hind Siliguri"; font-weight: 500; src: url(fonts/hind-siliguri-bengali-500-normal.woff2) format("woff2"); unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1; }
+  @font-face { font-family: "Hind Siliguri"; font-weight: 700; src: url(fonts/hind-siliguri-bengali-700-normal.woff2) format("woff2"); unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1; }
+  @font-face { font-family: "Hind Siliguri"; font-weight: 500; src: url(fonts/hind-siliguri-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+2000-206F,U+2190-21FF; }
+  @font-face { font-family: "Hind Siliguri"; font-weight: 700; src: url(fonts/hind-siliguri-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+2000-206F,U+2190-21FF; }
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; width: 100vw; height: auto; }
+  #ui { position: fixed; left: 8px; bottom: 8px; color: #fff; font: 13px sans-serif; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="ui"><input id="scrub" type="range" min="0" max="60" step="0.01" value="0" style="width:60vw"> <span id="tt">0.00</span>s · <button id="play">play</button></div>
+<script>
+/* IFADA Solar — 60s TVC. Original artwork drawn in code.
+   render(t) draws the frame at time t (seconds). The renderer (render.mjs) calls it per frame. */
+const W = 1920, H = 1080;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"Hind Siliguri", "Inter", sans-serif';
+
+const C = {
+  blue: '#0B3D91', navy: '#071B3F', deep: '#040E24', yellow: '#FFC107', orange: '#FF8F1F',
+  green: '#00C853', skin: '#C98B5E', skin2: '#B9794D', hair: '#1B1311',
+};
+
+// ---------- math helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = k => { k = clamp(k); return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+const easeOut = k => 1 - Math.pow(1 - clamp(k), 3);
+const ramp = (t, a, b) => clamp((t - a) / (b - a));
+function hash(n) { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
+
+// ---------- drawing helpers ----------
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function fillRR(x, y, w, h, r, col) { rr(x, y, w, h, r); ctx.fillStyle = col; ctx.fill(); }
+function circle(x, y, r, col) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
+function ellipse(x, y, rx, ry, col, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
+function poly(pts, col) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+function vgrad(y0, y1, stops) { const g = ctx.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; }
+function glow(x, y, r, col, a = 1) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
+}
+function line(x1, y1, x2, y2, col, w, cap = 'round') { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = cap; ctx.stroke(); }
+
+// darkness overlay with light holes. lights: [{x,y,r}] ; level 0..1
+const dk = document.createElement('canvas'); dk.width = W; dk.height = H; const dctx = dk.getContext('2d');
+function darkness(level, lights = [], tint = 'rgba(6,14,40,1)') {
+  if (level <= 0.001) return;
+  dctx.globalCompositeOperation = 'source-over';
+  dctx.clearRect(0, 0, W, H);
+  dctx.globalAlpha = level; dctx.fillStyle = tint; dctx.fillRect(0, 0, W, H);
+  dctx.globalAlpha = 1; dctx.globalCompositeOperation = 'destination-out';
+  for (const L of lights) {
+    const g = dctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
+    g.addColorStop(0, `rgba(0,0,0,${L.a ?? 0.9})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = g; dctx.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+  }
+  ctx.drawImage(dk, 0, 0);
+}
+
+// ---------- people ----------
+// seated girl, facing left, writing. x,y = seat point
+function girl(x, y, s, write, smile) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  // chair back
+  fillRR(40, -150, 18, 160, 6, '#6B3E26');
+  // legs
+  fillRR(-70, -10, 90, 34, 16, '#2F4C8A');
+  fillRR(-78, -6, 30, 120, 14, '#2F4C8A');
+  ellipse(-72, 118, 26, 12, '#3A2418');
+  // torso (yellow kameez)
+  ctx.save(); ctx.rotate(-0.12);
+  fillRR(-30, -175, 80, 175, 34, '#F2B632');
+  fillRR(-30, -110, 80, 10, 4, '#E39B1B');
+  ctx.restore();
+  // arm writing
+  const wx = Math.sin(write * 9) * 6, wy = Math.cos(write * 13) * 3;
+  ctx.save(); ctx.translate(-5, -140); ctx.rotate(0.9);
+  fillRR(-10, 0, 26, 90, 13, '#F2B632'); ctx.restore();
+  fillRR(-95 + wx, -98 + wy, 70, 22, 11, C.skin);
+  line(-98 + wx, -88 + wy, -125 + wx, -70 + wy, '#1d3b8f', 5);
+  // neck + head
+  fillRR(-2, -205, 26, 40, 10, C.skin2);
+  circle(6, -238, 46, C.skin);
+  // hair
+  ctx.beginPath(); ctx.arc(14, -246, 50, Math.PI * 0.95, Math.PI * 2.25); ctx.fillStyle = C.hair; ctx.fill();
+  ellipse(58, -212, 16, 44, C.hair, 0.3); // ponytail
+  circle(70, -168, 12, '#D7263D');
+  // face
+  circle(-22, -244, 4.5, '#1b1311');
+  ctx.beginPath(); ctx.arc(-24, -222, 10, smile ? 0.2 : 1.2 * Math.PI, smile ? Math.PI - 0.6 : 1.8 * Math.PI, !!smile && false);
+  ctx.strokeStyle = '#7a3b2a'; ctx.lineWidth = 3.5; ctx.stroke();
+  ellipse(-38, -236, 5, 8, C.skin2);
+  ctx.restore();
+}
+
+// standing person facing right. opts: shirt, pants, hairStyle, saree, bag
+function person(x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(o.flip ? -s : s, s);
+  const step = o.walk ? Math.sin(o.walk * 7) : 0;
+  const sk = o.skin || C.skin;
+  // legs
+  if (o.dress) {
+    poly([-40, -190, 40, -190, 58, 0, -58, 0], o.dress);
+    fillRR(-30, -4, 26, 10, 5, '#3A2418'); fillRR(8 + step * 10, -4, 26, 10, 5, '#3A2418');
+  } else {
+    ctx.save(); ctx.translate(-12, -170); ctx.rotate(step * 0.25); fillRR(-14, 0, 28, 170, 12, o.pants || '#2E3440'); fillRR(-12, 160, 36, 14, 6, '#2B1C14'); ctx.restore();
+    ctx.save(); ctx.translate(12, -170); ctx.rotate(-step * 0.25); fillRR(-14, 0, 28, 170, 12, o.pants || '#2E3440'); fillRR(-12, 160, 36, 14, 6, '#2B1C14'); ctx.restore();
+  }
+  // torso
+  fillRR(-42, -330, 84, 170, 30, o.shirt || '#3C7DD9');
+  if (o.dupatta) { poly([-42, -320, 20, -330, 48, -180, 20, -170], o.dupatta); }
+  if (o.lanyard) { line(-14, -322, 0, -250, '#203a7a', 3); fillRR(-10, -250, 22, 28, 3, '#fff'); }
+  if (o.bag) { line(-30, -325, 34, -200, '#5a3b24', 5); fillRR(22, -215, 44, 50, 8, '#7A4E2D'); }
+  if (o.gamchha) { fillRR(-46, -330, 92, 16, 8, '#D93B3B'); fillRR(-46, -322, 92, 6, 3, '#F4F4F4'); }
+  // arms
+  const armA = o.armRaise != null ? o.armRaise : step * 0.3;
+  ctx.save(); ctx.translate(30, -315); ctx.rotate(-armA); fillRR(-12, 0, 24, 140, 12, o.sleeve || o.shirt || '#3C7DD9'); circle(0, 146, 13, sk); ctx.restore();
+  ctx.save(); ctx.translate(-30, -315); ctx.rotate(step * 0.3 + (o.armBack || 0)); fillRR(-12, 0, 24, 140, 12, o.sleeve || o.shirt || '#3C7DD9'); circle(0, 146, 13, sk); ctx.restore();
+  // head
+  fillRR(-12, -362, 24, 36, 10, C.skin2);
+  circle(4, -392, 42, sk);
+  if (o.longHair) { ellipse(-14, -372, 34, 70, C.hair); ctx.beginPath(); ctx.arc(4, -398, 44, Math.PI * 1.0, Math.PI * 2.05); ctx.fillStyle = C.hair; ctx.fill(); }
+  else if (o.bald) { ctx.beginPath(); ctx.arc(0, -396, 43, Math.PI * 1.05, Math.PI * 1.55); ctx.fillStyle = '#e8e8e8'; ctx.fill(); }
+  else { ctx.beginPath(); ctx.arc(2, -400, 44, Math.PI * 1.02, Math.PI * 2.02); ctx.fillStyle = o.hairCol || C.hair; ctx.fill(); }
+  if (o.beard) { ctx.beginPath(); ctx.arc(10, -386, 40, 0.1, Math.PI * 0.75); ctx.fillStyle = o.beardCol || '#2a2220'; ctx.fill(); }
+  if (o.cap) { ctx.beginPath(); ctx.arc(2, -404, 44, Math.PI, 0); ctx.fillStyle = o.cap; ctx.fill(); }
+  circle(28, -396, 4.5, '#1b1311');
+  ctx.beginPath(); ctx.arc(30, o.smile ? -380 : -370, 9, o.smile ? 0.15 : 1.25 * Math.PI, o.smile ? Math.PI - 0.5 : 1.75 * Math.PI);
+  ctx.strokeStyle = '#6b2f22'; ctx.lineWidth = 3.5; ctx.stroke();
+  if (o.phoneLight) {
+    fillRR(44, -230 + 0, 16, 28, 4, '#111');
+    const g = ctx.createLinearGradient(60, -216, 380, -100);
+    g.addColorStop(0, 'rgba(255,255,230,0.55)'); g.addColorStop(1, 'rgba(255,255,230,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; poly([58, -222, 420, -170, 420, 20, 58, -206], g); ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------- props ----------
+function bulb(x, y, on, k = 1) {
+  line(x, 0, x, y - 22, '#2a2a2a', 3);
+  fillRR(x - 10, y - 26, 20, 16, 3, '#9aa0a6');
+  circle(x, y, 20, on ? '#FFF6D6' : '#cfd4da');
+  if (on) { glow(x, y, 260 * k, 'rgba(255,214,130,0.55)'); glow(x, y, 70, 'rgba(255,250,220,0.9)'); }
+}
+
+function solarPanel(x, y, w, h, angle, sweep = -1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  fillRR(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 6, '#C9CED6');
+  const cols = Math.max(2, Math.round(w / 34)), rows = Math.max(2, Math.round(h / 34));
+  const cw = w / cols, ch = h / rows;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const g = ctx.createLinearGradient(0, -h / 2 + j * ch, 0, -h / 2 + (j + 1) * ch);
+    g.addColorStop(0, '#1E4FB5'); g.addColorStop(1, '#0D2B6E');
+    ctx.fillStyle = g; ctx.fillRect(-w / 2 + i * cw + 1.5, -h / 2 + j * ch + 1.5, cw - 3, ch - 3);
+  }
+  if (sweep >= 0) { // light band
+    ctx.save(); ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip();
+    const sx = lerp(-w, w, sweep);
+    const g = ctx.createLinearGradient(sx - 120, 0, sx + 120, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,240,200,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.restore();
+  }
+  ctx.restore();
+}
+
+function streetLight(x, base, top, on, side = 1) {
+  line(x, base, x, top, '#5b6470', 8, 'butt');
+  line(x, top + 10, x + side * 60, top - 4, '#5b6470', 6);
+  fillRR(x + side * 40 - 30, top - 12, 60, 14, 5, '#3c434d');
+  solarPanel(x - side * 8, top - 40, 90, 46, -side * 0.35);
+  if (on) {
+    const lx = x + side * 40, ly = top + 4;
+    fillRR(lx - 26, ly - 2, 52, 6, 3, '#fffbe6');
+    glow(lx, ly + 10, 200, 'rgba(255,236,180,0.5)');
+    const g = ctx.createLinearGradient(0, ly, 0, base);
+    g.addColorStop(0, 'rgba(255,240,200,0.35)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; poly([lx - 20, ly, lx + 20, ly, lx + 160, base, lx - 160, base], g); ctx.restore();
+  }
+}
+
+// ---------- supers ----------
+function superLabel(text, t, a, b) {
+  const k = ramp(t, a, a + 0.5) * (1 - ramp(t, b - 0.4, b));
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha = k;
+  ctx.font = `700 54px ${FONT}`;
+  const w = ctx.measureText(text).width;
+  const x = 110 + (1 - easeOut(k)) * -40, y = 930;
+  fillRR(x - 30, y - 62, w + 90, 92, 14, 'rgba(7,27,63,0.82)');
+  fillRR(x - 30, y - 62, 12, 92, 6, C.yellow);
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic'; ctx.fillText(text, x + 10, y);
+  ctx.restore();
+}
+function sceneText(text, t, a, b, x = 110, y = 140) {
+  const k = ramp(t, a, a + 0.4) * (1 - ramp(t, b - 0.4, b));
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha = k * 0.92; ctx.font = `500 40px ${FONT}`; ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12; ctx.fillText(text, x, y); ctx.restore();
+}
+
+function sunMark(x, y, s, k = 1, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(rot);
+  circle(0, 0, 10 * easeOut(k * 1.6), C.yellow);
+  for (let i = 0; i < 8; i++) {
+    const kk = ramp(k, 0.35 + i * 0.06, 0.6 + i * 0.06);
+    if (kk <= 0) continue;
+    const a = i * Math.PI / 4;
+    line(Math.cos(a) * 13, Math.sin(a) * 13, Math.cos(a) * lerp(13, 21, easeOut(kk)), Math.sin(a) * lerp(13, 21, easeOut(kk)), C.yellow, 2.6);
+  }
+  ctx.restore();
+}
+function logoBug(t) {
+  const k = ramp(t, 0.3, 1.0) * (1 - ramp(t, 49.6, 50.0));
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha = 0.9 * k;
+  fillRR(1615, 46, 262, 64, 32, 'rgba(7,27,63,0.55)');
+  sunMark(1650, 78, 1.1, 1);
+  ctx.font = `500 34px ${FONT}`; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 8;
+  ctx.fillText('Ifada', 1684, 90); const w = ctx.measureText('Ifada').width;
+  ctx.font = `700 34px ${FONT}`; ctx.fillStyle = C.yellow; ctx.fillText('Solar', 1684 + w, 90);
+  ctx.restore();
+}
+
+// =====================================================================
+// SCENES. Each: fn(u, t) with u = seconds since scene start.
+// =====================================================================
+
+// hurricane lantern: dim warm light
+function lantern(x, y, flick) {
+  line(x, y - 70, x, y - 92, '#444', 3); ctx.beginPath(); ctx.arc(x, y - 70, 22, Math.PI, 0); ctx.strokeStyle = '#555'; ctx.lineWidth = 3; ctx.stroke();
+  fillRR(x - 26, y - 70, 52, 10, 3, '#B03A2E'); fillRR(x - 30, y - 6, 60, 14, 4, '#B03A2E');
+  ellipse(x, y - 34, 22, 30, 'rgba(255,230,180,0.35)');
+  ellipse(x, y - 30 + flick * 2, 6, 12, '#FFC46B');
+  glow(x, y - 30, 230 + flick * 20, 'rgba(255,170,80,0.45)');
+}
+
+// frosted glass frame holding a product (happy ending)
+function glassFrame(cx, cy, k, name, drawFn) {
+  if (k <= 0) return;
+  const w = 420, h = 520;
+  ctx.save(); ctx.globalAlpha = k; ctx.translate(cx, cy + (1 - k) * 40); ctx.translate(-cx, -cy);
+  const g = ctx.createLinearGradient(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+  g.addColorStop(0, 'rgba(255,255,255,0.32)'); g.addColorStop(1, 'rgba(255,255,255,0.10)');
+  rr(cx - w / 2, cy - h / 2, w, h, 28); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.stroke();
+  // shine
+  ctx.save(); rr(cx - w / 2, cy - h / 2, w, h, 28); ctx.clip();
+  poly([cx - w / 2, cy - h / 2, cx - w / 2 + 120, cy - h / 2, cx - w / 2 - 80, cy + h / 2, cx - w / 2 - 200, cy + h / 2], 'rgba(255,255,255,0.12)');
+  drawFn(cx, cy - 40);
+  ctx.restore();
+  ctx.font = `700 40px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 10;
+  ctx.fillText(name, cx, cy + h / 2 - 40);
+  ctx.restore();
+}
+
+// ---------- products ----------
+function pBulb(cx, cy, s = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  glow(0, -30, 220, 'rgba(255,230,160,0.55)');
+  ctx.beginPath(); ctx.arc(0, -40, 95, Math.PI * 0.78, Math.PI * 2.22); ctx.lineTo(42, 60); ctx.lineTo(-42, 60); ctx.closePath();
+  ctx.fillStyle = '#FFFDF4'; ctx.fill();
+  fillRR(-46, 58, 92, 26, 6, '#E8EBEF'); fillRR(-40, 84, 80, 40, 8, '#C7CCD3');
+  for (let i = 0; i < 3; i++) line(-40, 92 + i * 11, 40, 96 + i * 11, '#9AA1AA', 3);
+  fillRR(-16, 124, 32, 16, 6, '#7d848c');
+  sunMark(0, -40, 1.6, 1);
+  ctx.restore();
+}
+function pStreetLight(cx, cy, s = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  streetLight(cx - 40, cy + 200, cy - 120, true, 1); ctx.restore();
+}
+function pHomeSystem(cx, cy, s = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  solarPanel(0, -80, 260, 150, -0.15);
+  fillRR(-80, 30, 160, 120, 14, '#F4F6F8'); fillRR(-62, 50, 70, 26, 4, C.blue); circle(52, 62, 8, C.green); sunMark(42, 118, 0.9, 1);
+  ctx.restore();
+}
+function pInverter(cx, cy, s = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  fillRR(-100, -130, 200, 250, 18, '#F5F7FA'); fillRR(-70, -90, 140, 70, 8, '#0F1A2E');
+  ctx.fillStyle = C.green; ctx.font = `700 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('5kW', 0, -42);
+  circle(-50, 30, 9, C.green); circle(-20, 30, 9, C.yellow); sunMark(50, 80, 1, 1);
+  ctx.restore();
+}
+function pPanel(cx, cy, s = 1) { ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); line(0, 210, 0, 80, '#8895a7', 10, 'butt'); solarPanel(0, 0, 300, 200, -0.25); ctx.restore(); }
+function pBattery(cx, cy, s = 1) { ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); fillRR(-80, -100, 160, 210, 16, '#ECEFF1'); fillRR(-60, -70, 120, 40, 6, C.blue); fillRR(-60, -10, 60, 12, 6, C.green); fillRR(-60, 10, 100, 12, 6, C.green); sunMark(30, 70, 1, 1); ctx.restore(); }
+function pPump(cx, cy, s = 1) { ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); fillRR(-95, -20, 190, 130, 20, '#1565C0'); circle(0, 45, 44, '#90A4AE'); circle(0, 45, 16, '#455A64'); fillRR(75, 10, 70, 30, 8, '#78909C'); fillRR(-85, -60, 60, 40, 8, '#1565C0'); ctx.restore(); }
+
+// ---------- seated grandmother sewing (nakshi kantha) ----------
+function grandma(x, y, s, u, squint, smile) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  // saree lap
+  ellipse(10, -10, 140, 60, '#F4F1E8');
+  fillRR(-60, -230, 130, 230, 50, '#F4F1E8');
+  poly([-60, -220, 70, -230, 90, -20, 40, -10], '#E9E2D0');
+  line(-60, -90, 140, -40, '#C0392B', 6); // red border
+  // kantha cloth on lap
+  ellipse(-80, -60, 120, 34, '#F7D96B', -0.15);
+  for (let i = 0; i < 7; i++) line(-170 + i * 28, -70 + (i % 2) * 8, -150 + i * 28, -64, '#C0392B', 3);
+  // arms + needle hand (moves)
+  const n = Math.sin(u * 3.2);
+  fillRR(-120, -150 + n * 6, 120, 26, 13, '#F4F1E8'); circle(-122, -137 + n * 6, 15, C.skin2);
+  line(-128, -140 + n * 6, -160, -190 + n * 30, '#ddd', 2); // thread
+  line(-122, -145 + n * 6, -126, -168 + n * 6, '#999', 2.5); // needle
+  fillRR(-130, -110, 110, 24, 12, '#F4F1E8'); circle(-132, -98, 14, C.skin2);
+  // head
+  fillRR(-8, -270, 26, 40, 10, C.skin2);
+  circle(2, -300 + (squint ? 8 : 0), 46, C.skin);
+  ctx.beginPath(); ctx.arc(8, -306 + (squint ? 8 : 0), 50, Math.PI * 1.0, Math.PI * 2.0); ctx.fillStyle = '#D9D9D9'; ctx.fill();
+  circle(48, -320 + (squint ? 8 : 0), 20, '#CFCFCF'); // bun
+  // anchal over head
+  ctx.beginPath(); ctx.arc(6, -304 + (squint ? 8 : 0), 54, Math.PI * 0.85, Math.PI * 1.65); ctx.lineWidth = 12; ctx.strokeStyle = '#F4F1E8'; ctx.stroke();
+  const hy = squint ? 8 : 0;
+  // glasses
+  ctx.lineWidth = 3; ctx.strokeStyle = '#6b4b2a';
+  ctx.beginPath(); ctx.arc(-26, -302 + hy, 13, 0, Math.PI * 2); ctx.stroke();
+  line(-13, -302 + hy, 4, -300 + hy, '#6b4b2a', 3);
+  if (squint) line(-32, -302 + hy, -20, -302 + hy, '#1b1311', 3); else circle(-26, -302 + hy, 4, '#1b1311');
+  ctx.beginPath(); ctx.arc(-22, smile ? -284 + hy : -276 + hy, 10, smile ? 0.2 : 1.25 * Math.PI, smile ? Math.PI - 0.5 : 1.75 * Math.PI);
+  ctx.strokeStyle = '#6b2f22'; ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.restore();
+}
+
+function grandmaScene(u, opt) {
+  ctx.fillStyle = vgrad(0, H, [[0, '#B98C66'], [1, '#9A6E4C']]); ctx.fillRect(0, 0, W, H);
+  // window
+  fillRR(1240, 200, 330, 300, 10, '#4A2E1C');
+  ctx.fillStyle = vgrad(215, 485, [[0, '#0C1B42'], [1, '#22407A']]); ctx.fillRect(1255, 215, 300, 270);
+  line(1405, 215, 1405, 485, '#4A2E1C', 10, 'butt');
+  // almirah + photo frame
+  fillRR(140, 220, 260, 560, 10, '#5E3820'); line(270, 230, 270, 770, '#3E2716', 4); circle(255, 500, 6, '#C9A227'); circle(285, 500, 6, '#C9A227');
+  fillRR(560, 230, 150, 120, 6, '#C9A227'); fillRR(572, 242, 126, 96, 4, '#7A8A99');
+  // bed
+  ctx.fillStyle = '#7A4A2C'; ctx.fillRect(0, 780, W, H - 780);
+  fillRR(480, 640, 1100, 120, 16, '#E8D9C4'); fillRR(480, 740, 1100, 40, 10, '#6B3E26');
+  for (let i = 0; i < 9; i++) fillRR(500 + i * 120, 650, 100, 10, 5, 'rgba(192,57,43,0.4)');
+  fillRR(1380, 600, 180, 60, 26, '#F2F2F2');
+  grandma(960, 720, 1.35, u, opt.squint, opt.smile);
+  if (opt.lantern) lantern(1300, 640, Math.sin(u * 17) * 0.5 + Math.sin(u * 7));
+  if (opt.light > 0.5) { bulb(960, 160, true, 1.8); if (opt.solarBox) { fillRR(1640, 380, 150, 100, 12, '#F4F6F8'); circle(1760, 405, 7, C.green); sunMark(1690, 440, 0.9, 1); } }
+  const L = [];
+  if (opt.lantern) L.push({ x: 1250, y: 560, r: 700, a: 0.8 });
+  darkness(opt.light > 0.5 ? 0 : 0.66, L, 'rgba(18,10,4,1)');
+}
+
+// ---------- saree shop ----------
+function sareeScene(u, opt) {
+  ctx.fillStyle = vgrad(0, H, [[0, '#7A2E3A'], [1, '#4A1C24']]); ctx.fillRect(0, 0, W, H);
+  const cols = ['#E91E63', '#FFC107', '#8E24AA', '#00897B', '#FF5722', '#1E88E5', '#D81B60', '#43A047', '#F4511E', '#3949AB', '#C0CA33', '#6D4C41'];
+  for (let r = 0; r < 4; r++) {
+    fillRR(80, 170 + r * 140, 1000, 12, 2, '#3A1A10');
+    for (let i = 0; i < 13; i++) {
+      const c = cols[(i * 5 + r * 3) % 12];
+      fillRR(96 + i * 76, 170 + r * 140 - 96, 68, 94, 6, c);
+      fillRR(96 + i * 76, 170 + r * 140 - 30, 68, 8, 3, 'rgba(255,215,0,0.7)');
+    }
+  }
+  // mannequins
+  for (let i = 0; i < 2; i++) { const x = 1320 + i * 260; circle(x, 230, 30, '#E0C9B0'); poly([x - 70, 270, x + 70, 270, x + 110, 650, x - 110, 650], ['#AD1457', '#6A1B9A'][i]); line(x - 70, 380, x + 100, 560, 'rgba(255,215,0,0.8)', 8); }
+  // counter
+  fillRR(420, 720, 1100, 70, 10, '#6B3E26'); fillRR(420, 790, 1100, 290, 4, '#4E2C18');
+  // shopkeeper behind counter holding saree up
+  person(1080, 1020, 1.05, { shirt: '#F5F0E6', sleeve: '#F5F0E6', pants: '#3b3b3b', beard: true, smile: opt.smile, armRaise: 1.5, flip: true });
+  const sc = opt.fresh ? '#E91E63' : '#E91E63';
+  poly([880, 470, 1010, 470, 1040, 740, 850, 740], sc);
+  for (let i = 0; i < 8; i++) circle(870 + i * 22, 700, 5, '#FFD54F');
+  line(880, 470, 1010, 470, '#FFD54F', 8);
+  // customer
+  person(560, 1040, 1.05, { dress: '#00897B', shirt: '#00897B', sleeve: '#00897B', dupatta: '#FFB300', longHair: true, smile: opt.smile, bag: true, armRaise: opt.smile ? 1.1 : 0.4 });
+  if (opt.puzzled) { ctx.save(); ctx.font = `700 70px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText('?', 640, 560 + Math.sin(u * 3) * 6); ctx.restore(); }
+  bulb(960, 210, opt.light > 0.5, 1.8);
+  if (opt.light <= 0.5) {
+    // dull, flat light: colours read wrong
+    ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,0.75)'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#9a8766'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    bulb(960, 210, false); glow(960, 210, 140, 'rgba(255,180,90,0.25)');
+  }
+}
+
+// ---------- child's room (drawing) + father installs bulb ----------
+function childDrawing(k) { // the picture on the desk
+  ctx.save(); ctx.translate(820, 596); ctx.rotate(-0.04);
+  fillRR(-120, -14, 240, 28, 3, '#ffffff');
+  if (k > 0.1) circle(-80, -2, 8, '#FFC107');
+  if (k > 0.3) fillRR(-30, -6, 34, 14, 2, '#E53935');
+  if (k > 0.5) poly([-34, -6, -13, -14, 8, -6], '#6D4C41');
+  if (k > 0.7) line(30, 8, 100, 8, '#43A047', 5);
+  ctx.restore();
+}
+function roomScene(u, opt) {
+  ctx.fillStyle = vgrad(0, H, [[0, '#E9C99B'], [1, '#D6AE7B']]); ctx.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += 46) { ctx.fillStyle = 'rgba(120,80,40,0.06)'; ctx.fillRect(x, 0, 18, 760); }
+  ctx.fillStyle = vgrad(760, H, [[0, '#8A5A3B'], [1, '#6E452C']]); ctx.fillRect(0, 760, W, H - 760);
+  // window
+  fillRR(170, 210, 360, 330, 10, '#5B3A22');
+  ctx.fillStyle = vgrad(225, 525, [[0, '#0C1B42'], [1, '#203B73']]); ctx.fillRect(185, 225, 330, 300);
+  circle(430, 300, 34, '#F4F1DE'); for (let i = 0; i < 14; i++) circle(195 + hash(i) * 310, 235 + hash(i + 9) * 200, 2, 'rgba(255,255,255,0.8)');
+  line(350, 225, 350, 525, '#5B3A22', 10, 'butt'); line(185, 375, 515, 375, '#5B3A22', 10, 'butt');
+  // door (right)
+  fillRR(1640, 170, 220, 600, 6, '#4A2E1C'); fillRR(1655, 185, 190, 585, 4, '#1E140D');
+  // shelf
+  fillRR(640, 300, 300, 18, 4, '#6B3E26');
+  fillRR(670, 230, 40, 70, 4, '#C0392B'); fillRR(715, 240, 36, 60, 4, '#2E86C1'); fillRR(755, 222, 44, 78, 4, '#27AE60');
+  // desk
+  fillRR(560, 610, 760, 34, 8, '#7A4A2C'); fillRR(590, 640, 30, 220, 6, '#5E3820'); fillRR(1260, 640, 30, 220, 6, '#5E3820');
+  childDrawing(opt.drawK ?? 1);
+  // crayons
+  ['#E53935', '#FFC107', '#43A047', '#1E88E5'].forEach((c, i) => line(640 + i * 18, 600, 660 + i * 18, 585, c, 7));
+  girl(1050, 760, 1.25, u, opt.smile);
+  if (opt.lantern) lantern(1240, 610, Math.sin(u * 17) * 0.5 + Math.sin(u * 6));
+  // father
+  if (opt.father) {
+    const f = opt.father;
+    if (f.mode === 'enter') {
+      const x = lerp(1760, 1480, easeOut(f.k));
+      person(x, 980, 1.1, { shirt: '#5D7FA3', sleeve: '#5D7FA3', pants: '#3E3E3E', beard: true, flip: true, walk: f.k * 2, smile: true, armRaise: 0.6 });
+      // Ifada box in hand
+      fillRR(x - 210, 760, 90, 80, 8, '#0B3D91'); sunMark(x - 165, 800, 0.9, 1);
+    } else {
+      // on a stool, reaching up to the holder
+      fillRR(1420, 860, 140, 22, 6, '#6B3E26'); fillRR(1432, 880, 16, 120, 4, '#5E3820'); fillRR(1532, 880, 16, 120, 4, '#5E3820');
+      person(1490, 865, 1.1, { shirt: '#5D7FA3', sleeve: '#5D7FA3', pants: '#3E3E3E', beard: true, smile: f.done, armRaise: 2.7 });
+    }
+  }
+  const on = opt.light ?? 0;
+  const BX = 1490, BY = 330;
+  if (opt.holder !== false) { line(BX, 0, BX, BY - 40, '#2a2a2a', 3); fillRR(BX - 10, BY - 45, 20, 16, 3, '#9aa0a6'); }
+  if (on > 0.02 || opt.bulbFitted) bulb(BX, BY, on > 0.5, 1.8);
+  const L = [{ x: 430, y: 300, r: 380, a: 0.35 }];
+  if (opt.lantern) L.push({ x: 1240, y: 580, r: 620, a: 0.85 });
+  darkness((1 - on) * 0.78, L, 'rgba(14,10,8,1)');
+  if (on > 0.5) glow(BX, BY, 1100, 'rgba(255,190,110,0.12)');
+  if (opt.flash) glow(BX, BY, 1400, `rgba(255,240,200,${opt.flash})`);
+}
+
+// ---------- village road at night ----------
+function roadScene(u, opt) {
+  ctx.fillStyle = vgrad(0, 560, [[0, '#050B1E'], [1, '#14295A']]); ctx.fillRect(0, 0, W, 560);
+  for (let i = 0; i < 60; i++) circle(hash(i) * W, hash(i + 20) * 420, 1.6, `rgba(255,255,255,${0.4 + hash(i + 5) * 0.5})`);
+  for (let i = 0; i < 16; i++) { const x = i * 130; ellipse(x, 560 - hash(i) * 20, 90, 70 + hash(i + 1) * 40, '#0B1A2E'); }
+  ctx.fillStyle = '#0E1B14'; ctx.fillRect(0, 560, W, H - 560);
+  poly([900, 560, 1020, 560, 1700, H, 220, H], '#2A2F38');
+  for (let i = 0; i < 10; i++) { const k0 = i / 10, k1 = (i + 0.45) / 10; const y0 = lerp(560, H, k0 * k0), y1 = lerp(560, H, k1 * k1); line(960, y0, 960, y1, 'rgba(255,255,255,0.35)', lerp(2, 14, k0)); }
+  const onAt = i => opt.onT == null ? -1 : (u - opt.onT - i * (opt.step ?? 0.25));
+  for (let i = 5; i >= 0; i--) {
+    const k = i / 5, sc = lerp(1, 0.25, Math.sqrt(k));
+    const yb = lerp(H + 40, 575, Math.pow(k, 0.7));
+    for (const side of [-1, 1]) {
+      const x = 960 + side * lerp(760, 70, Math.pow(k, 0.6));
+      ctx.save(); ctx.translate(x, yb); ctx.scale(sc, sc); ctx.translate(-x, -yb);
+      streetLight(x, yb, yb - 620, onAt(i) > 0, -side);
+      ctx.restore();
+    }
+  }
+  const wx = (opt.wx ?? 700) + u * 30;
+  const torch = opt.onT == null || u < opt.onT + 0.5;
+  person(wx, 930, 0.95, { dress: '#26A69A', shirt: '#26A69A', sleeve: '#26A69A', dupatta: '#80CBC4', longHair: true, lanyard: true, bag: true, walk: opt.still ? 0 : u, phoneLight: torch, armRaise: torch ? 1.1 : 0, smile: opt.smile });
+  const lit = opt.onT == null ? 0 : clamp((u - opt.onT) / 1.6);
+  const L = []; if (torch) L.push({ x: wx + 260, y: 780, r: 260, a: 0.7 });
+  darkness(0.6 * (1 - lit * 0.6), L, 'rgba(2,6,20,1)');
+}
+
+// ---------- all characters inside one big bulb ----------
+function bulbFamily(u) {
+  ctx.fillStyle = vgrad(0, H, [[0, '#0B2A66'], [1, C.deep]]); ctx.fillRect(0, 0, W, H);
+  const k = easeOut(ramp(u, 0, 0.9));
+  glow(960, 440, 900, 'rgba(255,200,90,0.35)');
+  ctx.save(); ctx.translate(960, 560); ctx.scale(lerp(0.8, 1, k), lerp(0.8, 1, k)); ctx.globalAlpha = k;
+  // bulb glass
+  ctx.beginPath(); ctx.arc(0, -120, 380, Math.PI * 0.80, Math.PI * 2.20); ctx.lineTo(150, 300); ctx.lineTo(-150, 300); ctx.closePath();
+  const g = ctx.createRadialGradient(0, -160, 40, 0, -120, 420); g.addColorStop(0, 'rgba(255,248,220,0.95)'); g.addColorStop(1, 'rgba(255,214,140,0.55)');
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
+  ctx.save(); ctx.clip();
+  // family inside
+  ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(-400, 120, 800, 200);
+  person(-250, 220, 0.62, { dress: '#26A69A', shirt: '#26A69A', sleeve: '#26A69A', dupatta: '#80CBC4', longHair: true, lanyard: true, smile: true });
+  person(-120, 230, 0.66, { shirt: '#5D7FA3', sleeve: '#5D7FA3', pants: '#3E3E3E', beard: true, smile: true, armRaise: 0.4 });
+  ctx.save(); ctx.translate(30, 230); ctx.scale(0.55, 0.55); grandma(0, 0, 1, u, false, true); ctx.restore();
+  ctx.save(); ctx.translate(150, 225); ctx.scale(0.5, 0.5); girl(0, 0, 1, 0, true); ctx.restore();
+  person(270, 230, 0.62, { dress: '#00897B', shirt: '#00897B', sleeve: '#00897B', dupatta: '#FFB300', longHair: true, smile: true, flip: true });
+  ctx.restore();
+  fillRR(-160, 300, 320, 60, 10, '#E8EBEF'); fillRR(-140, 360, 280, 90, 14, '#C7CCD3');
+  for (let i = 0; i < 3; i++) line(-140, 378 + i * 24, 140, 386 + i * 24, '#9AA1AA', 5);
+  ctx.restore();
+}
+
+function lineupScene(u) {
+  ctx.fillStyle = vgrad(0, H, [[0, '#0B2A66'], [0.7, C.navy], [1, C.deep]]); ctx.fillRect(0, 0, W, H);
+  glow(960, 260, 900, 'rgba(255,180,60,0.22)');
+  ctx.save(); ctx.translate(960, 200); ctx.rotate(u * 0.05);
+  for (let i = 0; i < 18; i++) { ctx.rotate(Math.PI / 9); poly([0, 0, 1400, -60, 1400, 60], 'rgba(255,200,90,0.035)'); }
+  ctx.restore();
+  ctx.fillStyle = vgrad(760, H, [[0, 'rgba(255,255,255,0.06)'], [1, 'rgba(255,255,255,0)']]); ctx.fillRect(0, 760, W, H - 760);
+  const items = [
+    [230, 0.0, 'সোলার প্যানেল', () => pPanel(230, 560)],
+    [520, 0.12, 'ব্যাটারি', () => pBattery(520, 660)],
+    [800, 0.24, 'ইনভার্টার', () => pInverter(800, 650)],
+    [1090, 0.36, 'LED বাল্ব', () => pBulb(1090, 600, 0.9)],
+    [1370, 0.48, 'সোলার পাম্প', () => pPump(1370, 650)],
+    [1660, 0.6, 'স্ট্রিট লাইট', () => pStreetLight(1660, 560, 0.75)],
+  ];
+  for (const [x, d, name, fn] of items) {
+    const k = easeOut(ramp(u, 0.1 + d, 0.7 + d)); if (k <= 0) continue;
+    ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 60); fn();
+    ctx.font = `500 32px ${FONT}`; ctx.fillStyle = '#E8EEF8'; ctx.textAlign = 'center'; ctx.fillText(name, x, 850); ctx.restore();
+  }
+  const ck = easeOut(ramp(u, 1.2, 1.8));
+  ctx.save(); ctx.globalAlpha = ck; ctx.textAlign = 'center'; ctx.font = `700 46px ${FONT}`; ctx.fillStyle = '#fff';
+  ctx.fillText('ঘর থেকে মাঠ, দোকান থেকে রাস্তা — সবখানে IFADA', 960, 960); ctx.restore();
+}
+
+// ---- end card ----
+function endScene(u) {
+  ctx.fillStyle = vgrad(0, H, [[0, '#0B3D91'], [1, C.deep]]); ctx.fillRect(0, 0, W, H);
+  glow(960, 380, 800 * easeOut(u / 1.2), 'rgba(255,190,70,0.35)');
+  const k = ramp(u, 0, 1.2);
+  sunMark(960, 340, lerp(9, 7, ease(k)), k, (1 - ease(k)) * 1.2);
+  const wk = easeOut(ramp(u, 0.7, 1.4));
+  ctx.save(); ctx.globalAlpha = wk; ctx.translate(0, (1 - wk) * 30); ctx.textAlign = 'left';
+  ctx.font = `500 128px ${FONT}`; const w1 = ctx.measureText('Ifada').width; ctx.font = `700 128px ${FONT}`; const w2 = ctx.measureText('Solar').width;
+  const x0 = 960 - (w1 + w2) / 2;
+  ctx.font = `500 128px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText('Ifada', x0, 640);
+  ctx.font = `700 128px ${FONT}`; ctx.fillStyle = C.yellow; ctx.fillText('Solar', x0 + w1, 640);
+  ctx.restore();
+  const tk = easeOut(ramp(u, 1.3, 2.0));
+  ctx.save(); ctx.globalAlpha = tk; ctx.textAlign = 'center'; ctx.font = `700 64px ${FONT}`; ctx.fillStyle = '#fff';
+  ctx.fillText(TAGLINE, 960, 750 + (1 - tk) * 20); ctx.restore();
+  const ck = easeOut(ramp(u, 2.0, 2.7));
+  ctx.save(); ctx.globalAlpha = ck; ctx.textAlign = 'center';
+  fillRR(560, 830, 800, 90, 45, 'rgba(255,193,7,0.95)');
+  ctx.font = `700 46px ${FONT}`; ctx.fillStyle = C.navy; ctx.fillText('হটলাইন: ০১৯৫৮ ১৪৮১০০', 960, 890);
+  ctx.font = `500 30px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText('২০০৬ থেকে · ৬৪ জেলায় সেবা', 960, 985);
+  ctx.restore();
+}
+
+// =====================================================================
+// TIMELINE (matches the client storyboard)
+//  0–6   opening: young woman alone on a dark road
+//  6–31  four small stories in poor light; father brings the new bulb
+//  31–33 turn: street lights come on one by one, relief
+//  33–50 happy ending: each character + product in a glass frame
+//  50–55 everyone inside one bulb, then the full line-up
+//  55–60 logo + tagline
+// =====================================================================
+const TAGLINE = 'রোদের শক্তি, ঘরে ঘরে';
+const S = [
+  [0, 6.2, (u) => { roadScene(u, { wx: 640 }); sceneText('রাত ৯টা · গ্রামের পথ', u, 0.6, 5.8); }],
+  [6.0, 12.2, (u) => grandmaScene(u, { lantern: true, squint: true, light: 0 })],
+  [12.0, 18.2, (u) => sareeScene(u, { light: 0, puzzled: true })],
+  [18.0, 25.2, (u) => roomScene(u, { lantern: true, smile: false, light: 0, drawK: u / 7 })],
+  [25.0, 27.4, (u) => roomScene(u + 7, { lantern: true, light: 0, drawK: 1, father: { mode: 'enter', k: u / 1.6 } })],
+  [27.2, 31.2, (u) => roomScene(u + 9, {
+    lantern: u < 2.0, light: u < 1.8 ? 0 : ease((u - 1.8) / 0.3), bulbFitted: u > 0.9, smile: u > 2.2,
+    father: { mode: 'install', done: u > 2.1 }, flash: u > 1.8 && u < 2.3 ? 0.4 * (1 - (u - 1.8) / 0.5) : 0 })],
+  [31.0, 33.2, (u) => roadScene(u + 6, { wx: 700, onT: 6.1, step: 0.18, smile: u > 1.1 })],
+  // happy ending with glass frames
+  [33.0, 37.4, (u) => { roadScene(u + 9, { wx: 520, onT: -5, smile: true, still: true }); glassFrame(1460, 470, easeOut(ramp(u, 0.4, 1.1)), 'সোলার স্ট্রিট লাইট', (x, y) => pStreetLight(x, y, 0.6)); }],
+  [37.2, 41.6, (u) => { grandmaScene(u, { light: 1, smile: true, solarBox: false }); glassFrame(1560, 470, easeOut(ramp(u, 0.4, 1.1)), 'সোলার হোম সিস্টেম', (x, y) => pHomeSystem(x, y, 0.9)); }],
+  [41.4, 45.8, (u) => { sareeScene(u, { light: 1, smile: true, fresh: true }); glassFrame(1560, 500, easeOut(ramp(u, 0.4, 1.1)), 'হাইব্রিড ইনভার্টার', (x, y) => pInverter(x, y, 0.95)); }],
+  [45.6, 50.2, (u) => { roomScene(u + 12, { light: 1, smile: true, drawK: 1, bulbFitted: true }); glassFrame(1560, 470, easeOut(ramp(u, 0.4, 1.1)), 'IFADA সোলার LED বাল্ব', (x, y) => pBulb(x, y, 0.8)); }],
+  [50.0, 52.7, (u) => bulbFamily(u)],
+  [52.5, 55.2, (u) => lineupScene(u)],
+  [55.0, 60.0, (u) => endScene(u)],
+];
+const FADE = 0.2;
+
+function drawScene(i, t) {
+  const [a, b, fn] = S[i];
+  const u = t - a, len = b - a;
+  const z = 1 + 0.045 * (u / len); // slow push-in
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+  fn(u, t);
+  ctx.restore();
+}
+
+function render(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const active = S.map((s, i) => i).filter(i => t >= S[i][0] && t < S[i][1]);
+  active.forEach((i, n) => {
+    ctx.save();
+    if (n > 0) ctx.globalAlpha = clamp((t - S[i][0]) / FADE);
+    drawScene(i, t);
+    ctx.restore();
+  });
+  logoBug(t);
+  // cinematic vignette
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 1.05);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.38)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  // fade from/to black
+  const fb = Math.max(1 - ramp(t, 0, 0.5), ramp(t, 59.3, 60));
+  if (fb > 0) { ctx.fillStyle = `rgba(0,0,0,${fb})`; ctx.fillRect(0, 0, W, H); }
+}
+window.render = render;
+window.ready = document.fonts.load(`700 40px "Hind Siliguri"`, 'অআ').then(() => document.fonts.load(`500 40px "Hind Siliguri"`, 'অআ Ifada')).then(() => document.fonts.ready);
+
+// preview controls
+const scrub = document.getElementById('scrub'), tt = document.getElementById('tt');
+let playing = false, t0 = 0, base = 0;
+scrub.oninput = () => { base = +scrub.value; tt.textContent = base.toFixed(2); render(base); };
+document.getElementById('play').onclick = () => { playing = !playing; t0 = performance.now(); base = +scrub.value; if (playing) loop(); };
+function loop() { if (!playing) return; const t = (base + (performance.now() - t0) / 1000) % 60; scrub.value = t; tt.textContent = t.toFixed(2); render(t); requestAnimationFrame(loop); }
+window.ready.then(() => render(0));
+</script>
+</body>
+</html>
