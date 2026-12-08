@@ -1,7 +1,10 @@
-// Street light compilation video, simple premium frosted-glass style (4:5).
-//   node build.mjs <footageDir> <workDir> <out.mp4>
-// footageDir must hold: vlog.mp4 vlog.json ntv.mp4 ntv.json rtv.mp4 rtv.json
-// (*.json = ElevenLabs Scribe transcripts with word timings)
+// Street light video, simple premium frosted-glass style (4:5), with our own voiceover.
+//   node build.mjs <footageDir> <voDir> <workDir> <out.mp4>
+// footageDir: vlog.mp4 vlog.json ntv.mp4 ntv.json rtv.mp4 rtv.json
+//   (*.json = ElevenLabs Scribe transcripts with word timings; the news clips keep their own sound)
+// voDir: v<scene>.mp3 + v<scene>.json ({text, alignment}) for every scene that has a voiceover.
+//   In text, '|' marks a subtitle break. To use your own recording, replace the mp3 and give its
+//   alignment (character start/end times), or keep the AI file's timing if you read at the same pace.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { execFileSync } from 'node:child_process';
@@ -12,7 +15,7 @@ import fs from 'node:fs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fontDir = path.join(here, '..', 'ifada-tvc-60', 'fonts');
 const LOGO = 'data:image/png;base64,' + fs.readFileSync(path.join(here, 'assets', 'ifada-logo.png')).toString('base64');
-const [src, work, outFile] = process.argv.slice(2);
+const [src, voDir, work, outFile] = process.argv.slice(2);
 fs.mkdirSync(work, { recursive: true });
 
 const W = 1080, H = 1350;
@@ -20,22 +23,42 @@ const VX = 60, VY = 236, VS = 960;           // video window
 const BLUE = '#0A66D1', PURPLE = '#6A4BA0', INK = '#10182B';
 const GRAD = `linear-gradient(90deg, ${BLUE}, ${PURPLE})`;
 
-const CREDIT = { vlog: 'হিলফুল ফুযুল সংগঠন, পোড়াকান্দি', ntv: 'NTV Online', rtv: 'RTV News' };
+const CREDIT = { vlog: 'ভিডিও: হিলফুল ফুযুল সংগঠন, পোড়াকান্দি · লাইট: IFADA', ntv: 'সংবাদ: NTV Online', rtv: 'সংবাদ: RTV News' };
 const CROP = { vlog: 'crop=720:720:0:0', ntv: 'crop=1080:1080:0:0', rtv: 'crop=1380:1380:40:392' };
 
-// [source, in, out, chapter]: seconds in the source file
+// [source, in, out, kind]: seconds in the source file. out = null: as long as the scene's voiceover.
+// Vlog scenes are shown without their own sound; news scenes keep theirs.
 const SEGMENTS = [
-  ['vlog', 1.05, 5.75, '১৬টা ল্যাম্পপোস্ট'],
-  ['ntv', 92.4, 107.3, 'কেন দরকার?'],
-  ['rtv', 48.4, 58.2, 'অন্ধকারের কষ্ট'],
-  ['vlog', 5.7, 12.2, 'কাজের দল'],
-  ['vlog', 68.6, 80.5, 'টিম ভাগ করে কাজ'],
-  ['vlog', 149.0, 157.1, 'প্রথম পোল'],
-  ['vlog', 174.7, 184.4, 'খুঁটি বসানো'],
-  ['vlog', 280.8, 302.5, 'খরচের হিসাব'],
-  ['rtv', 59.2, 64.0, 'উপকার'],
-  ['vlog', 325.4, 328.85, null, 'end'],
+  ['vlog', 1.05, null],          // v0: ১৬টা লাইট, হিলফুল ফুযুল
+  ['ntv', 92.4, 107.3],          // কেন দরকার
+  ['rtv', 48.4, 58.2],           // অন্ধকারের কষ্ট
+  ['vlog', 5.7, null],           // v3: দল, ৮ ঘণ্টা
+  ['vlog', 68.6, null],          // v4: টিম ভাগ
+  ['vlog', 149.0, null],         // v5: IFADA থেকে লাইট, প্রথম পোল
+  ['vlog', 174.7, null],         // v6: ঢালাই
+  ['vlog', 286.0, null, 'cost'], // v7: খরচ (রাতের আলো)
+  ['rtv', 59.2, 64.0],           // উপকার
+  ['vlog', 325.4, 328.85, 'end'],// v9: শেষ কার্ড
 ];
+const VO_DELAY = 0.35, VO_TAIL = 0.9;
+const VO_SHOW = [[/ইফাদায়/g, 'IFADA-তে'], [/ইফাদার/g, 'IFADA-র'], [/ইফাদা/g, 'IFADA'],
+  [/বিশ থেকে পঁচিশ/g, '২০–২৫'], [/আট ঘণ্টায়/g, '৮ ঘণ্টায়'], [/আট হাজার ছয়শ চল্লিশ/g, '৮,৬৪০'],
+  [/দুই হাজার ছয়শ ছয়/g, '২,৬০৬'], [/তেরো হাজার পাঁচশ বিশ/g, '১৩,৫২০']];
+function voCues(i) {
+  const f = path.join(voDir, `v${i}.json`);
+  if (!fs.existsSync(f)) return null;
+  const { text, alignment: al } = JSON.parse(fs.readFileSync(f));
+  const parts = text.split('|'), out = [];
+  let off = 0;
+  for (const p of parts) {
+    const a = off + (p.length - p.trimStart().length), b = off + p.trimEnd().length - 1;
+    out.push({ t: VO_SHOW.reduce((x, [re, r]) => x.replace(re, r), p.trim()),
+      s: al.character_start_times_seconds[a] + VO_DELAY, e: al.character_end_times_seconds[b] + VO_DELAY + 0.2 });
+    off += p.length + 1;   // '|' was sent as one space
+  }
+  for (let j = 0; j < out.length - 1; j++) out[j].e = Math.min(Math.max(out[j].e, out[j + 1].s - 0.6), out[j + 1].s);
+  return { cues: out, len: al.character_end_times_seconds.at(-1), mp3: path.join(voDir, `v${i}.mp3`) };
+}
 
 const FIX = [
   [/Lamp ?Post/g, 'ল্যাম্পপোস্ট'], [/Hill Fulphul/g, 'হিলফুল ফুযুল'], [/Solar Panel/g, 'সোলার প্যানেল'],
@@ -80,7 +103,7 @@ body{width:${W}px;height:${H}px;background:transparent;font-family:H,sans-serif;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 18px 40px rgba(10,20,60,.18);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .dark{background:linear-gradient(135deg,rgba(20,28,60,.42),rgba(20,28,60,.28));color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 .light{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.62))}
-.clear{background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.06));color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.clear{background:linear-gradient(135deg,rgba(14,22,50,.40),rgba(14,22,50,.24));color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
 .blob{position:absolute;border-radius:50%;filter:blur(70px)}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0}
 /* mask render: glass shapes white, everything else gone */
@@ -108,7 +131,7 @@ const baseHTML = `${BG}${logoPill(28)}
 const maskHTML = `<div style="position:absolute;inset:0;background:#000"></div><div style="position:absolute;left:0;top:0;width:${VS}px;height:${VS}px;border-radius:36px;background:#fff"></div>`;
 
 const creditHTML = c => `
-<div style="position:absolute;left:0;right:0;top:${VY + VS + 30}px;text-align:center;font-size:24px;font-weight:500;color:#6b7590;letter-spacing:.2px">ভিডিও সূত্র: ${c}</div>`;
+<div style="position:absolute;left:0;right:0;top:${VY + VS + 30}px;text-align:center;font-size:24px;font-weight:500;color:#6b7590;letter-spacing:.2px">${c}</div>`;
 
 const chapterHTML = (n, t) => `
 <div style="position:absolute;left:${VX}px;width:${VS}px;top:${VY + 26}px;display:flex;justify-content:center">
@@ -123,7 +146,7 @@ const subHTML = t => `
 </div>`;
 
 const COST = [
-  ['লাইট + সোলার প্যানেল', '৮,৬৪০', BLUE],
+  ['লাইট + সোলার প্যানেল (IFADA)', '৮,৬৪০', BLUE],
   ['পাইপ (খুঁটি)', '২,৬০৬', PURPLE],
   ['ইট, বালু, সিমেন্ট ও গাড়িভাড়া', '২,২৭৪', '#F5A300'],
 ];
@@ -154,7 +177,7 @@ const endHTML = `
       <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
       ০১৯৫৮ ১৪৮১০০</div>
   </div>
-  <div style="position:absolute;bottom:56px;left:0;right:0;font-size:21px;color:#5b6472;line-height:1.6">এই ভিডিওর দৃশ্যগুলো বিভিন্ন গ্রামের নিজস্ব উদ্যোগের।<br>সূত্র: হিলফুল ফুযুল সংগঠন · NTV Online · RTV News</div>
+  <div style="position:absolute;bottom:56px;left:0;right:0;font-size:21px;color:#5b6472;line-height:1.6">ভিডিও: হিলফুল ফুযুল সংগঠন, পোড়াকান্দি<br>সংবাদ: NTV Online · RTV News</div>
 </div>`;
 
 // ---- render overlays (each glass overlay also gets a mask: where the video behind is blurred)
@@ -176,28 +199,34 @@ async function layer(html, name, s, e, anim, glass = true) {
 
 const segFiles = [];
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;   // rebuild only these segments
-for (const [i, [k, a, b, chapter, kind]] of SEGMENTS.entries()) {
-  if (ONLY && !ONLY.includes(i)) { segFiles.push(`${work}/seg${String(i).padStart(2, '0')}.mp4`); continue; }
+const segLen = [];
+for (const [i, [k, a, b0, kind]] of SEGMENTS.entries()) {
+  const vo = voCues(i);
+  const b = b0 ?? a + VO_DELAY + vo.len + VO_TAIL;
   const dur = +(b - a).toFixed(3);
-  const endHold = kind === 'end' ? 2.5 : 0;
+  const endHold = kind === 'end' ? Math.max(2.5, VO_DELAY + (vo ? vo.len : 0) + 1.6 - dur) : 0;
   const T = dur + endHold;
+  segLen.push({ T, news: !vo });
+  if (ONLY && !ONLY.includes(i)) { segFiles.push(`${work}/seg${String(i).padStart(2, '0')}.mp4`); continue; }
   const L = [];
   if (kind === 'end') {
     L.push(await layer(endHTML, 'end', 0, 999, 'fade', false));
   } else {
     L.push(await layer(creditHTML(CREDIT[k]), `cr${i}`, 0, 999, null, false));
-    for (const [j, c] of cues(k, a, b).entries())
-      L.push(await layer(subHTML(c.t), `s${i}_${j}`, Math.max(0, c.s), Math.min(dur, c.e), j === 0 ? 'fade' : null));
+    for (const [j, c] of (vo ? vo.cues : cues(k, a, b)).entries())
+      L.push(await layer(subHTML(c.t), `s${i}_${j}`, Math.max(0, c.s), Math.min(T, c.e), j === 0 ? 'fade' : null));
   }
-  if (k === 'vlog' && a > 280 && a < 290) {   // cost card, rows appear as they are spoken
-    const rows = [[286.4, 1, false], [291.1, 2, false], [294.3, 3, false], [300.4, 3, true]];
+  if (kind === 'cost') {   // cost card: rows appear as the voice says them (subtitle parts 1, 2, 3)
+    const at = vo.cues.map(c => c.s);
+    const rows = [[at[1], 1, false], [at[2], 2, false], [at[3], 3, true]];
     for (const [ri, [t, n, tot]] of rows.entries())
-      L.push(await layer(costHTML(n, tot), `c${ri}`, t - a, ri < 3 ? rows[ri + 1][0] - a : 999, ri === 0 ? 'fade' : null));
+      L.push(await layer(costHTML(n, tot), `c${ri}`, t, ri < 2 ? rows[ri + 1][0] : 999, ri === 0 ? 'fade' : null));
   }
 
   const loop = f => ['-loop', '1', '-framerate', '30', '-t', String(T), '-i', f];
   const inputs = ['-ss', String(a), '-t', String(dur), '-i', path.join(src, k + '.mp4'), ...loop(BASE), ...loop(VMASK)];
-  let n = 3;
+  if (vo) inputs.push('-i', vo.mp3);
+  let n = vo ? 4 : 3;
   for (const l of L) { l.pi = n++; inputs.push(...loop(l.png)); if (l.mask) { l.mi = n++; inputs.push(...loop(l.mask)); } }
 
   let fc = `[0:v]${CROP[k]},scale=${VS}:${VS},setsar=1,fps=30` +
@@ -219,8 +248,9 @@ for (const [i, [k, a, b, chapter, kind]] of SEGMENTS.entries()) {
     v++;
   }
   fc += `;[v${v}]fade=t=in:st=0:d=0.15,fade=t=out:st=${(T - 0.15).toFixed(2)}:d=0.15,format=yuv420p[vo]`;
-  fc += `;[0:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-1.5:LRA=11,` +
-    `afade=t=in:d=0.08,apad,atrim=0:${T.toFixed(3)},afade=t=out:st=${(T - 0.25).toFixed(2)}:d=0.25[ao]`;
+  const aIn = vo ? `[3:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-1.5:LRA=11,adelay=${Math.round(VO_DELAY * 1000)}:all=1,`
+    : `[0:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=0.08,`;
+  fc += `;${aIn}apad,atrim=0:${T.toFixed(3)},afade=t=out:st=${(T - 0.25).toFixed(2)}:d=0.25[ao]`;
   const seg = `${work}/seg${String(i).padStart(2, '0')}.mp4`;
   execFileSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', fc, '-map', '[vo]', '-map', '[ao]',
     '-t', String(T), '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-r', '30',
@@ -231,5 +261,18 @@ for (const [i, [k, a, b, chapter, kind]] of SEGMENTS.entries()) {
 await browser.close();
 
 fs.writeFileSync(`${work}/list.txt`, segFiles.map(f => `file '${f}'`).join('\n'));
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${work}/list.txt`, '-c', 'copy', '-movflags', '+faststart', outFile]);
+const joined = `${work}/joined.mp4`;
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${work}/list.txt`, '-c', 'copy', joined]);
+
+// background music under everything, quieter while the news people speak
+const total = segLen.reduce((x, s) => x + s.T, 0);
+const music = `${work}/music.wav`;
+execFileSync('python3', [path.join(here, 'make_music.py'), music, String(Math.ceil(total + 1))]);
+let t0 = 0; const low = [];
+for (const s of segLen) { if (s.news) low.push(`between(t,${t0.toFixed(2)},${(t0 + s.T).toFixed(2)})`); t0 += s.T; }
+const vol = `if(${low.join('+') || '0'},0.10,0.30)`;
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', joined, '-i', music, '-filter_complex',
+  `[1:a]aresample=48000,volume='${vol}':eval=frame,afade=t=out:st=${(total - 2.5).toFixed(2)}:d=2.5[m];` +
+  `[0:a][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.9[a]`,
+  '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', outFile]);
 console.log('wrote', outFile);
