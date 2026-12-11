@@ -1,0 +1,30 @@
+[submodule "video-skills/hyperframes"]
+	path = video-skills/hyperframes
+	url = https://github.com/heygen-com/hyperframes
+[submodule "video-skills/openmontage"]
+	path = video-skills/openmontage
+	url = https://github.com/OpenMontageInc/OpenMontage
+[submodule "video-skills/video-shotcraft"]
+	path = video-skills/video-shotcraft
+	url = https://github.com/Vincentwei1021/video-shotcraft
+[submodule "video-skills/remotion-skills"]
+	path = video-skills/remotion-skills
+	url = https://github.com/remotion-dev/skills
+[submodule "video-skills/ffmpeg-skill"]
+	path = video-skills/ffmpeg-skill
+	url = https://github.com/kajisho5/ffmpeg-skill
+[submodule "video-skills/anything2explainer"]
+	path = video-skills/anything2explainer
+	url = https://github.com/Vincentwei1021/anything2explainer
+[submodule "video-skills/claude-animated-shorts"]
+	path = video-skills/claude-animated-shorts
+	url = https://github.com/mromidev/claude-animated-shorts
+[submodule "video-skills/herk-edit-kit"]
+	path = video-skills/herk-edit-kit
+	url = https://github.com/nateherkai/herk-edit-kit
+[submodule "video-skills/video-talkcraft"]
+	path = video-skills/video-talkcraft
+	url = https://github.com/Vincentwei1021/video-talkcraft
+[submodule "video-skills/bang-motion"]
+	path = video-skills/bang-motion
+	url = https://github.com/bangtutorial/bang-motion
