@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans Bengali"; src: url("assets/fonts/NotoSansBengali-Bold.woff2"); font-weight: 700; }
+      :root { --ground:#0b0d12; --card:#161a22; --ink:#ffffff; --muted:#8b93a7; --accent:#ff8a3d; --star:#ffc940;
+        --font-display:"Inter","Noto Sans Bengali",sans-serif; --font-mono:"JetBrains Mono",monospace; }
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html,body { width:1080px; height:1920px; overflow:hidden; background:var(--ground); }
+      #root { width:100%; height:100%; position:relative; font-family:var(--font-display); color:var(--ink);
+        background: radial-gradient(900px 900px at 50% 38%, #1b2030 0%, var(--ground) 70%); }
+      .bn { font-family:"Noto Sans Bengali",sans-serif; font-weight:700; }
+      #hook { position:absolute; left:120px; top:320px; width:760px; }
+      #hook .top { font-family:"Archivo Black"; font-size:210px; line-height:0.9; letter-spacing:-0.04em; }
+      #hook .top b { color:var(--accent); }
+      #hook .l2 { font-size:78px; font-weight:900; line-height:1.05; margin-top:30px; letter-spacing:-0.02em; }
+      #hook .l3 { font-size:78px; font-weight:900; color:var(--accent); line-height:1.05; letter-spacing:-0.02em; }
+      #hook .bnl { font-size:46px; color:#d0d5e2; margin-top:44px; }
+      #hook .src { font-family:var(--font-mono); font-size:30px; color:var(--muted); margin-top:40px; }
+      .card { position:absolute; left:120px; top:300px; width:760px; height:940px; }
+      .in { width:100%; height:100%; }
+      .rank { font-family:"Archivo Black"; font-size:230px; line-height:1; letter-spacing:-0.05em; transform-origin:left center; }
+      .rankbn { font-family:"Noto Sans Bengali"; font-size:64px; color:var(--muted); margin-left:24px; letter-spacing:0; vertical-align:top; }
+      .row { display:flex; align-items:center; gap:30px; margin-top:60px; }
+      .badge { width:120px; height:120px; border-radius:28px; color:#111; font-family:"Archivo Black"; font-size:64px;
+        display:flex; align-items:center; justify-content:center; flex:none; }
+      .badge.sm { width:54px; height:54px; border-radius:14px; font-size:28px; }
+      .name { font-size:66px; font-weight:900; letter-spacing:-0.02em; line-height:1.05; }
+      .repo { font-family:var(--font-mono); font-size:28px; color:var(--muted); margin-top:10px; }
+      .stars { font-size:120px; font-weight:900; margin-top:80px; font-variant-numeric:tabular-nums; letter-spacing:-0.03em; }
+      .st { color:var(--star); font-size:100px; }
+      .track { width:660px; height:30px; border-radius:15px; background:#232838; margin-top:40px; overflow:hidden; }
+      .bar { width:100%; height:100%; border-radius:15px; transform-origin:left center; }
+      .prog { font-family:var(--font-mono); font-size:30px; color:var(--muted); margin-top:40px; }
+      #list { position:absolute; left:120px; top:300px; width:660px; }
+      #list .h { font-size:54px; font-weight:900; letter-spacing:-0.02em; }
+      #list .h span { color:var(--accent); }
+      #list .hs { font-family:var(--font-mono); font-size:28px; color:var(--muted); margin:10px 0 26px; }
+      .lrow { display:flex; align-items:center; gap:20px; height:62px; padding:0 18px; border-radius:14px; margin-bottom:6px; background:var(--card); }
+      .lrow.hl { background:linear-gradient(90deg,#3c4a1c,#1d2414); outline:3px solid #c6e26b; }
+      .lr { width:46px; font-size:34px; font-weight:900; text-align:right; font-variant-numeric:tabular-nums; }
+      .lname { flex:1; font-size:31px; font-weight:700; white-space:nowrap; overflow:hidden; }
+      .lst { font-size:30px; font-weight:900; font-variant-numeric:tabular-nums; }
+      #list .f { font-size:38px; margin-top:14px; color:#d0d5e2; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="22.20" data-width="1080" data-height="1920">
+      <div id="hook" class="clip" data-start="0" data-duration="2.6" data-track-index="0">
+        <div class="in" id="hook-in">
+          <div class="top">TOP <b>10</b></div>
+          <div class="l2">Claude skills</div>
+          <div class="l3">for making video</div>
+          <div class="bnl bn">ভিডিও বানানোর সেরা ১০টা skill</div>
+          <div class="src">ranked by GitHub ★</div>
+        </div>
+      </div>
+
+    <div id="c10" class="clip card" data-start="2.6" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c10-in">
+        <div class="rank">#10<span class="rankbn">১০</span></div>
+        <div class="row"><div class="badge" style="background:#b197fc">B</div>
+          <div><div class="name">Bang Motion</div><div class="repo">bangtutorial/bang-motion</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c10-n">0</span></div>
+        <div class="track"><div class="bar" id="c10-bar" style="background:#b197fc"></div></div>
+        <div class="prog">10 / 10</div>
+      </div>
+    </div>
+    <div id="c9" class="clip card" data-start="4.1" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c9-in">
+        <div class="rank">#9<span class="rankbn">৯</span></div>
+        <div class="row"><div class="badge" style="background:#dee2e6">V</div>
+          <div><div class="name">Video Talkcraft</div><div class="repo">Vincentwei1021/video-talkcraft</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c9-n">0</span></div>
+        <div class="track"><div class="bar" id="c9-bar" style="background:#dee2e6"></div></div>
+        <div class="prog">9 / 10</div>
+      </div>
+    </div>
+    <div id="c8" class="clip card" data-start="5.6" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c8-in">
+        <div class="rank">#8<span class="rankbn">৮</span></div>
+        <div class="row"><div class="badge" style="background:#74c0fc">H</div>
+          <div><div class="name">Herk Edit Kit</div><div class="repo">nateherkai/herk-edit-kit</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c8-n">0</span></div>
+        <div class="track"><div class="bar" id="c8-bar" style="background:#74c0fc"></div></div>
+        <div class="prog">8 / 10</div>
+      </div>
+    </div>
+    <div id="c7" class="clip card" data-start="7.1" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c7-in">
+        <div class="rank">#7<span class="rankbn">৭</span></div>
+        <div class="row"><div class="badge" style="background:#63e6be">A</div>
+          <div><div class="name">Animated Shorts</div><div class="repo">mromidev/claude-animated-shorts</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c7-n">0</span></div>
+        <div class="track"><div class="bar" id="c7-bar" style="background:#63e6be"></div></div>
+        <div class="prog">7 / 10</div>
+      </div>
+    </div>
+    <div id="c6" class="clip card" data-start="8.6" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c6-in">
+        <div class="rank">#6<span class="rankbn">৬</span></div>
+        <div class="row"><div class="badge" style="background:#ffd43b">A</div>
+          <div><div class="name">Anything2Explainer</div><div class="repo">Vincentwei1021/anything2explainer</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c6-n">0</span></div>
+        <div class="track"><div class="bar" id="c6-bar" style="background:#ffd43b"></div></div>
+        <div class="prog">6 / 10</div>
+      </div>
+    </div>
+    <div id="c5" class="clip card" data-start="10.1" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c5-in">
+        <div class="rank">#5<span class="rankbn">৫</span></div>
+        <div class="row"><div class="badge" style="background:#f06bf0">F</div>
+          <div><div class="name">FFmpeg Skill</div><div class="repo">kajisho5/ffmpeg-skill</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c5-n">0</span></div>
+        <div class="track"><div class="bar" id="c5-bar" style="background:#f06bf0"></div></div>
+        <div class="prog">5 / 10</div>
+      </div>
+    </div>
+    <div id="c4" class="clip card" data-start="11.6" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c4-in">
+        <div class="rank">#4<span class="rankbn">৪</span></div>
+        <div class="row"><div class="badge" style="background:#ffa94d">R</div>
+          <div><div class="name">Remotion Skills</div><div class="repo">remotion-dev/skills</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c4-n">0</span></div>
+        <div class="track"><div class="bar" id="c4-bar" style="background:#ffa94d"></div></div>
+        <div class="prog">4 / 10</div>
+      </div>
+    </div>
+    <div id="c3" class="clip card" data-start="13.1" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c3-in">
+        <div class="rank">#3<span class="rankbn">৩</span></div>
+        <div class="row"><div class="badge" style="background:#f49ac1">V</div>
+          <div><div class="name">Video Shotcraft</div><div class="repo">Vincentwei1021/video-shotcraft</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c3-n">0</span></div>
+        <div class="track"><div class="bar" id="c3-bar" style="background:#f49ac1"></div></div>
+        <div class="prog">3 / 10</div>
+      </div>
+    </div>
+    <div id="c2" class="clip card" data-start="14.6" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c2-in">
+        <div class="rank">#2<span class="rankbn">২</span></div>
+        <div class="row"><div class="badge" style="background:#ff7a59">O</div>
+          <div><div class="name">OpenMontage</div><div class="repo">OpenMontageInc/OpenMontage</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c2-n">0</span></div>
+        <div class="track"><div class="bar" id="c2-bar" style="background:#ff7a59"></div></div>
+        <div class="prog">2 / 10</div>
+      </div>
+    </div>
+    <div id="c1" class="clip card" data-start="16.1" data-duration="1.5" data-track-index="1">
+      <div class="in" id="c1-in">
+        <div class="rank">#1<span class="rankbn">১</span></div>
+        <div class="row"><div class="badge" style="background:#c6e26b">H</div>
+          <div><div class="name">HyperFrames</div><div class="repo">heygen-com/hyperframes</div></div></div>
+        <div class="stars"><span class="st">★</span> <span id="c1-n">0</span></div>
+        <div class="track"><div class="bar" id="c1-bar" style="background:#c6e26b"></div></div>
+        <div class="prog">1 / 10</div>
+      </div>
+    </div>
+      <div id="list" class="clip" data-start="17.60" data-duration="4.60" data-track-index="2">
+        <div class="in" id="list-in">
+          <div class="h">Top 10 <span>video skills</span></div>
+          <div class="hs">GitHub ★ · as shown 11 Nov</div>
+        <div class="lrow hl" id="r1"><div class="lr">1</div><div class="badge sm" style="background:#c6e26b">H</div><div class="lname">HyperFrames</div><div class="lst">★ 82,865</div></div>
+        <div class="lrow" id="r2"><div class="lr">2</div><div class="badge sm" style="background:#ff7a59">O</div><div class="lname">OpenMontage</div><div class="lst">★ 79,694</div></div>
+        <div class="lrow" id="r3"><div class="lr">3</div><div class="badge sm" style="background:#f49ac1">V</div><div class="lname">Video Shotcraft</div><div class="lst">★ 18,766</div></div>
+        <div class="lrow" id="r4"><div class="lr">4</div><div class="badge sm" style="background:#ffa94d">R</div><div class="lname">Remotion Skills</div><div class="lst">★ 6,867</div></div>
+        <div class="lrow" id="r5"><div class="lr">5</div><div class="badge sm" style="background:#f06bf0">F</div><div class="lname">FFmpeg Skill</div><div class="lst">★ 5,119</div></div>
+        <div class="lrow" id="r6"><div class="lr">6</div><div class="badge sm" style="background:#ffd43b">A</div><div class="lname">Anything2Explainer</div><div class="lst">★ 3,230</div></div>
+        <div class="lrow" id="r7"><div class="lr">7</div><div class="badge sm" style="background:#63e6be">A</div><div class="lname">Animated Shorts</div><div class="lst">★ 2,957</div></div>
+        <div class="lrow" id="r8"><div class="lr">8</div><div class="badge sm" style="background:#74c0fc">H</div><div class="lname">Herk Edit Kit</div><div class="lst">★ 2,754</div></div>
+        <div class="lrow" id="r9"><div class="lr">9</div><div class="badge sm" style="background:#dee2e6">V</div><div class="lname">Video Talkcraft</div><div class="lst">★ 2,274</div></div>
+        <div class="lrow" id="r10"><div class="lr">10</div><div class="badge sm" style="background:#b197fc">B</div><div class="lname">Bang Motion</div><div class="lst">★ 2,053</div></div>
+          <div class="f bn" id="foot">সবগুলো ফ্রি · GitHub-এ আছে</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const fmt = v => Math.round(v).toLocaleString("en-US");
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#hook .top", { scale: 1 }, { scale: 1.06, duration: 2.3, ease: "none", transformOrigin: "left center" }, 0);
+      tl.to("#hook-in", { y: -80, opacity: 0, duration: 0.25, ease: "power2.in" }, 2.33);
+  tl.fromTo("#c10-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},2.6);
+  (function(){const o={v:0};tl.to(o,{v:2053,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c10-n").textContent=fmt(o.v)}},2.70);})();
+  tl.fromTo("#c10-bar",{scaleX:0},{scaleX:0.0248,duration:0.95,ease:"power2.out"},2.70);
+  tl.fromTo("#c10 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},2.6);
+  tl.to("#c10-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},3.86);
+  tl.fromTo("#c9-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},4.1);
+  (function(){const o={v:0};tl.to(o,{v:2274,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c9-n").textContent=fmt(o.v)}},4.20);})();
+  tl.fromTo("#c9-bar",{scaleX:0},{scaleX:0.0274,duration:0.95,ease:"power2.out"},4.20);
+  tl.fromTo("#c9 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},4.1);
+  tl.to("#c9-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},5.36);
+  tl.fromTo("#c8-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},5.6);
+  (function(){const o={v:0};tl.to(o,{v:2754,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c8-n").textContent=fmt(o.v)}},5.70);})();
+  tl.fromTo("#c8-bar",{scaleX:0},{scaleX:0.0332,duration:0.95,ease:"power2.out"},5.70);
+  tl.fromTo("#c8 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},5.6);
+  tl.to("#c8-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},6.86);
+  tl.fromTo("#c7-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},7.1);
+  (function(){const o={v:0};tl.to(o,{v:2957,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c7-n").textContent=fmt(o.v)}},7.20);})();
+  tl.fromTo("#c7-bar",{scaleX:0},{scaleX:0.0357,duration:0.95,ease:"power2.out"},7.20);
+  tl.fromTo("#c7 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},7.1);
+  tl.to("#c7-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},8.36);
+  tl.fromTo("#c6-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},8.6);
+  (function(){const o={v:0};tl.to(o,{v:3230,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c6-n").textContent=fmt(o.v)}},8.70);})();
+  tl.fromTo("#c6-bar",{scaleX:0},{scaleX:0.0390,duration:0.95,ease:"power2.out"},8.70);
+  tl.fromTo("#c6 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},8.6);
+  tl.to("#c6-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},9.86);
+  tl.fromTo("#c5-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},10.1);
+  (function(){const o={v:0};tl.to(o,{v:5119,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c5-n").textContent=fmt(o.v)}},10.20);})();
+  tl.fromTo("#c5-bar",{scaleX:0},{scaleX:0.0618,duration:0.95,ease:"power2.out"},10.20);
+  tl.fromTo("#c5 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},10.1);
+  tl.to("#c5-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},11.36);
+  tl.fromTo("#c4-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},11.6);
+  (function(){const o={v:0};tl.to(o,{v:6867,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c4-n").textContent=fmt(o.v)}},11.70);})();
+  tl.fromTo("#c4-bar",{scaleX:0},{scaleX:0.0829,duration:0.95,ease:"power2.out"},11.70);
+  tl.fromTo("#c4 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},11.6);
+  tl.to("#c4-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},12.86);
+  tl.fromTo("#c3-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},13.1);
+  (function(){const o={v:0};tl.to(o,{v:18766,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c3-n").textContent=fmt(o.v)}},13.20);})();
+  tl.fromTo("#c3-bar",{scaleX:0},{scaleX:0.2265,duration:0.95,ease:"power2.out"},13.20);
+  tl.fromTo("#c3 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},13.1);
+  tl.to("#c3-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},14.36);
+  tl.fromTo("#c2-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},14.6);
+  (function(){const o={v:0};tl.to(o,{v:79694,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c2-n").textContent=fmt(o.v)}},14.70);})();
+  tl.fromTo("#c2-bar",{scaleX:0},{scaleX:0.9617,duration:0.95,ease:"power2.out"},14.70);
+  tl.fromTo("#c2 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},14.6);
+  tl.to("#c2-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},15.86);
+  tl.fromTo("#c1-in",{y:70,opacity:0},{y:0,opacity:1,duration:0.32,ease:"power3.out"},16.1);
+  (function(){const o={v:0};tl.to(o,{v:82865,duration:0.95,ease:"power2.out",onUpdate:()=>{document.getElementById("c1-n").textContent=fmt(o.v)}},16.20);})();
+  tl.fromTo("#c1-bar",{scaleX:0},{scaleX:1.0000,duration:0.95,ease:"power2.out"},16.20);
+  tl.fromTo("#c1 .rank",{scale:1.25},{scale:1,duration:0.4,ease:"power3.out"},16.1);
+  tl.to("#c1-in",{y:-15,opacity:0,duration:0.2,ease:"power2.in"},17.36);
+  tl.fromTo("#r1",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.58);
+  tl.fromTo("#r2",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.51);
+  tl.fromTo("#r3",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.44);
+  tl.fromTo("#r4",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.37);
+  tl.fromTo("#r5",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.30);
+  tl.fromTo("#r6",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.23);
+  tl.fromTo("#r7",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.16);
+  tl.fromTo("#r8",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.09);
+  tl.fromTo("#r9",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},18.02);
+  tl.fromTo("#r10",{y:40,opacity:0},{y:0,opacity:1,duration:0.35,ease:"power3.out"},17.95);
+      tl.fromTo("#list .h, #list .hs", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 17.60);
+      tl.fromTo("#foot", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 19.00);
+      tl.fromTo("#r1", { scale: 1 }, { scale: 1.04, duration: 0.3, yoyo: true, repeat: 1, ease: "power2.inOut" }, 19.20);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
