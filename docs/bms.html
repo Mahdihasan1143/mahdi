@@ -123,6 +123,7 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
   <section class="card"><h2>Hishab (Ah / Wh)</h2>
     <div id="counts"></div>
     <p id="gapnote" class="small" hidden>Majhe data chilo na, tai hishab kom hote pare.</p>
+    <p id="quality" class="small"></p>
     <div class="row" style="margin-top:8px"><button id="reset">Hishab reset</button></div>
   </section>
 </div>
@@ -134,6 +135,7 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
   <textarea id="copybox" readonly hidden aria-label="Copy korar text"></textarea>
 </section>
 <button id="night" hidden aria-label="Kalo screen bondho koro"><span id="nightval"></span><small>Tap korle screen firbe</small></button>
+<details class="card" id="almbox"><summary>Alarm history</summary><div id="almlist" class="small"></div></details>
 <details class="card" id="logbox"><summary>Raw log (debug)</summary>
   <pre id="log"></pre>
   <div class="row"><button id="logcopy">Copy</button><button id="logclear">Clear</button></div>
@@ -155,7 +157,7 @@ const LIMITS = Object.freeze({
   hot:45, hotClear:43, cold:0, coldClear:1, tempMin:-40, tempMax:120, samples:2,
   modeAmp:0.2, restAmp:0.5, restMs:300000, gapMs:10000, socSlack:15,
   etaAmp:0.5, etaWindowMs:60000, etaMinMs:30000, etaMaxH:48,
-  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60, sendMs:5000,
+  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60, sendMs:5000, lateMs:2500, cellMaxMs:4000, gapFillMs:1800000, maxAlarmLog:50,
   maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
   barLo:2500, barHi:3650, minSpanV:1, minSpanA:2,
 });
@@ -305,7 +307,7 @@ function evalAlarms(sample, prevState){
   step('prot', 'red', basic ? sample.prot !== 0 : undefined, 'BMS protection: ' + protWords(sample.prot).join(', '), 1);
   step('diff', 'warn', c ? pick(max - min > L.diff, max - min <= L.diffClear) : undefined,
     'Cell difference ' + volts(max - min) + 'V: 0.1V-er beshi.');
-  step('tempbad', 'warn', basic ? broken : undefined, 'Sensor noshto ba khub gorom, haat na diye check koro.');
+  step('tempbad', 'warn', basic && temps.length ? broken : undefined, 'Sensor noshto ba khub gorom, haat na diye check koro.');
   step('nocells', 'warn', c === undefined ? undefined : c === null, 'Cell data asche na, cell alarm kaj korche na.', L.samples, 1);
   return {active, state};
 }
@@ -475,12 +477,14 @@ if (typeof document !== 'undefined') {
   let dataId = null;    // device whose data is on screen ('demo' for the demo)
   // rows[].t is steady time, rows[].wall is the clock time for the chart and CSV.
   // last = newest reply 03. shown = newest good cells {cells, t}; cellsLost = the reply after them failed.
-  let rows, last, shown, cellsLost, counter, hadGap, alarms, alarmState, rest, trust, unsaved, lossBeeped, goodSince;
+  let rows, last, shown, cellsLost, counter, hadGap, alarms, alarmState, rest, trust, unsaved, lossBeeped, goodSince, gaps, alarmLog;
 
   function clearData(){
     rows = []; last = shown = null; cellsLost = false; counter = newCounter(); hadGap = false;
+    gaps = {n:0, ms:0, ah:0}; alarmLog = [];
     alarms = []; alarmState = {}; rest = null; trust = {ok:false, bad:null};
     unsaved = false; lossBeeped = false; goodSince = 0;
+    showAlarmLog();
   }
   // Starting something else wipes the data, so ask when real rows are not saved yet.
   const okToClear = () => !unsaved || confirm('Ager data CSV kora hoy nai, muche jabe. Muchbo?');
@@ -559,7 +563,11 @@ if (typeof document !== 'undefined') {
     const part = [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)];
     log('RX', hex(part));
     for (const f of l.asm.push(part))
-      if (l.waiting && f[1] === l.waiting.reg) l.waiting.done(f);  // a late reply to an older question is ignored
+      if (l.waiting && f[1] === l.waiting.reg) {                    // a reply to another question is ignored
+        // A frozen phone can hand over a reply minutes late. That is not a new reading, so ask again.
+        if (now() - l.waiting.sentAt > LIMITS.lateMs) l.waiting.fail(err('Uttor deri te esheche'));
+        else l.waiting.done(f);
+      }
   }
 
   // The only place that sends to the BMS. It takes a register number, never bytes.
@@ -571,7 +579,7 @@ if (typeof document !== 'undefined') {
       try {
         return await new Promise((done, fail) => {
           l.asm.reset();
-          l.waiting = {reg, done, fail};
+          l.waiting = {reg, done, fail, sentAt:now()};
           // Shorter for cells and name: when they never answer, reply 03 must still come within staleMs.
           timer = setTimeout(() => fail(err('BMS uttor dey nai')), reg === 3 ? LIMITS.replyMs : LIMITS.cellReplyMs);
           const bytes = new Uint8Array(COMMANDS[reg]), props = l.tx.properties || {};   // not every browser has properties
@@ -784,6 +792,11 @@ if (typeof document !== 'undefined') {
     const t = now(), prev = rows[rows.length-1];
     const row = {source, t, wall:Date.now(), v:basic.volt, a:basic.amp, soc:basic.soc, cells:null, temps:basic.temps, prot:basic.prot, fet:basic.fet};
     if (prev && t - prev.t > LIMITS.gapMs) hadGap = true;
+    if (prev && t - prev.t > LIMITS.staleMs) {
+      const ms = t - prev.t; gaps.n++; gaps.ms += ms;
+      // Same current before and after a gap: the charge in between can be estimated. It is shown apart, not added.
+      if (ms > LIMITS.gapMs && ms <= LIMITS.gapFillMs && Math.abs(prev.a - row.a) < 0.5) gaps.ah += (prev.a + row.a) / 2 * ms / 3600000;
+    }
     counter = countStep(counter, prev, row);
     rows.push(row);
     if (rows.length > LIMITS.maxRows) rows.shift();
@@ -811,10 +824,19 @@ if (typeof document !== 'undefined') {
     render(); showAge();
     return !!cells;
   }
+  function showAlarmLog(){
+    showList($('almlist'), alarmLog.length ? [...alarmLog].reverse().map(e => e.from + ' - ' + (e.to || 'ekhono cholche') + ': ' + e.text) : ['Ekhono kono alarm hoy nai.']);
+  }
   function judge(sample){
     const before = new Set(alarms.map(a => a.id)), r = evalAlarms(sample, alarmState);
     alarms = r.active; alarmState = r.state;
     if (alarms.some(a => a.level === 'warn' && !before.has(a.id))) beep(600, 150, 1);
+    const at = clock(Date.now()), active = new Set(alarms.map(a => a.id));
+    let changed = false;
+    for (const a of alarms) if (!before.has(a.id)) { alarmLog.push({id:a.id, text:a.text, from:at, to:''}); changed = true; }
+    for (const e of alarmLog) if (!e.to && !active.has(e.id)) { e.to = at; changed = true; }
+    if (alarmLog.length > LIMITS.maxAlarmLog) alarmLog.shift();
+    if (changed) showAlarmLog();
   }
 
   /* --- Screen: tiles are made once, later only the text changes --- */
@@ -876,7 +898,7 @@ if (typeof document !== 'undefined') {
       set('chg', b.chg ? 'ON' : 'OFF');
       set('dsg', b.dsg ? 'ON' : 'OFF');
       set('cyc', String(b.cycles));
-      const trusted = trust.ok && !cellsLost;
+      const trusted = trust.ok && !cellsAreOld();
       const e = eta(b, trusted ? meanAmp(rows) : b.amp, trusted);   // "cannot tell" needs no 30 s of data
       set('eta', e ? e.text : '-');
 
@@ -916,10 +938,16 @@ if (typeof document !== 'undefined') {
     setText($('counts'), 'Ei session: +' + counter.inAh.toFixed(2) + ' Ah / -' + counter.outAh.toFixed(2) + ' Ah, +' +
       counter.inWh.toFixed(0) + ' Wh / -' + counter.outWh.toFixed(0) + ' Wh');
     $('gapnote').hidden = !hadGap;
+    const long = Math.round(gaps.ms / 1000);
+    setText($('quality'), gaps.n ? 'Data faka: ' + gaps.n + ' bar, mot ' + (long >= 60 ? Math.floor(long / 60) + ' min ' : '') + long % 60 + ' sec.' +
+      (Math.abs(gaps.ah) >= 0.01 ? ' Oi shomoy andaj ' + signed(gaps.ah, 2) + ' Ah (hishab-e dhora nai).' : '') : 'Data faka: nai');
   }
 
   /* --- Old data and alarms: runs every second and after every sample --- */
-  const isStale = () => !!last && (state === 'idle' || state === 'error' || now() - last.t > LIMITS.staleMs);
+  // Without a live link the numbers are old at once, not only after staleMs.
+  const isStale = () => !!last && (!['live','demo'].includes(state) || now() - last.t > LIMITS.staleMs);
+  // Cells arrive a moment after the pack reading, so a short age is normal. After a long pause it is not.
+  const cellsAreOld = () => !!shown && (cellsLost || now() - shown.t > LIMITS.cellMaxMs);
   const CELL_ALARMS = ['cellhi', 'celllo', 'diff'];
   let wasOld = false;
   function showAge(){
@@ -932,7 +960,7 @@ if (typeof document !== 'undefined') {
     if (old && state === 'live') lossBeep();
 
     showRate();
-    const cellsOld = !!shown && cellsLost;
+    const cellsOld = cellsAreOld();
     for (const el of [$('cellcard'), T.diff.box, T.max.box, T.min.box]) el.classList.toggle('old', cellsOld);
     $('nocells').hidden = !!shown && !cellsOld;
     setText($('nocells'), cellsOld ? 'Purano cell data: ' + ageText(now() - shown.t) + ' age' : 'Ekhono cell data nai.');
@@ -1043,7 +1071,7 @@ if (typeof document !== 'undefined') {
       const a = await fetch(to.url, {method:'POST', signal:stop.signal, credentials:'omit',
         headers:{'Content-Type':'application/json', 'X-Key':to.key},
         body:JSON.stringify({name:$('devname').textContent, volt:b.volt, amp:b.amp, soc:b.soc, left:b.left, full:b.full, cycles:b.cycles,
-          prot:b.prot, chg:b.chg, dsg:b.dsg, temps:b.temps, cells:shown && !cellsLost ? shown.cells : []})});
+          prot:b.prot, chg:b.chg, dsg:b.dsg, temps:b.temps, cells:shown && !cellsAreOld() ? shown.cells : []})});
       text = a.ok ? 'Server-e data gese: ' + clock(Date.now()) : 'Server nite pare nai (code ' + a.status + ')';
     } catch (e) { text = 'Server-e jay nai. Internet ba server check koro.'; }
     clearTimeout(timer); sending = false;
@@ -1119,7 +1147,7 @@ if (typeof document !== 'undefined') {
   const tooSoon = () => now() - changedAt < LIMITS.tapMs;
   $('go').onclick = () => tooSoon() ? null : isBusy() ? stop() : connect();
   $('demo').onclick = () => tooSoon() ? null : state === 'demo' ? stopDemo() : startDemo();
-  $('reset').onclick = () => { counter = newCounter(); hadGap = false; showCounter(); };
+  $('reset').onclick = () => { counter = newCounter(); hadGap = false; gaps.ah = 0; showCounter(); };
   $('sound').onclick = () => {
     const running = audio && audio.state === 'running';
     soundOn = soundOn && running ? false : true;
