@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="bn-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BMS Monitor</title>
+<style>
+:root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#16211c;--dim:#5c6a63;--ok:#0b7a4b;--on:#fff;--bad:#c02a1d;--warn:#855400;--line2:#1f5fa8;--rule:#d9dfdc}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101513;--card:#1a211e;--ink:#eaf0ed;--dim:#9aa8a1;--ok:#4cc88d;--on:#101513;--bad:#ff7a6b;--warn:#f0b84a;--line2:#7db4ff;--rule:#323c37}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101513;--card:#1a211e;--ink:#eaf0ed;--dim:#9aa8a1;--ok:#4cc88d;--on:#101513;--bad:#ff7a6b;--warn:#f0b84a;--line2:#7db4ff;--rule:#323c37}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:640px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+header>div{flex:1;min-width:0}
+h1{font-size:20px;line-height:1.25;margin:0}
+h2{font-size:16px;margin:0 0 8px}
+#devname{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+button{min-height:44px;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--line2);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
+#go{background:var(--ok);border-color:var(--ok);color:var(--on);font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>button{flex:1 1 auto}
+.main>button{flex:1 1 0}
+.card{background:var(--card);border-radius:10px;padding:12px;margin:12px 0}
+.small{color:var(--dim);font-size:14px;margin:8px 0 0}
+/* Stays at the top while scrolling: demo banner, old-data badge, red alarms. Its height is limited, so it cannot cover a phone. */
+#stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;margin:6px 0 12px;padding-top:6px;background:var(--bg)}
+#stick>*{margin:0 0 6px}
+#banner{padding:8px;border-radius:10px;background:repeating-linear-gradient(135deg,#ffd75e 0 14px,#f7c233 14px 28px);color:#1c1600;text-align:center;font-weight:700}
+#status{margin:0 0 12px}
+#dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--dim);margin-right:6px}
+#dot.live{background:var(--ok)}#dot.wait{background:var(--warn)}#dot.error{background:var(--bad)}
+#stale{width:fit-content;background:var(--card);padding:4px 10px;border-radius:10px;border:1px solid var(--warn);color:var(--warn);font-weight:600}
+#alert{max-height:30vh;overflow:auto}
+#alert:empty,#warns:empty{display:none}
+#alert div,#warns div{background:var(--card);border:2px solid currentColor;border-radius:10px;padding:8px 12px;margin-bottom:6px;font-weight:600}
+#alert div{color:var(--bad)}
+#warns div{color:var(--warn);border-width:1px}
+#alert div:last-child{margin-bottom:0!important}
+#more{color:var(--bad);font-size:14px;font-weight:600}
+@media(max-width:640px){#alert div{padding:4px 10px;margin-bottom:4px;font-size:14px;line-height:1.3}}
+#socnote{border:1px solid var(--warn)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.grid>div{background:var(--card);border-radius:10px;padding:12px;min-width:0}
+.grid span{display:block;color:var(--dim);font-size:14px}
+.grid b{display:block;font-size:17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#hero b{font-size:clamp(20px,6.5vw,26px);line-height:1.25;white-space:nowrap}
+#reset{max-width:240px}
+#info .wide{grid-column:span 2}
+#cells{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-variant-numeric:tabular-nums;font-size:15px}
+.cell{display:grid;grid-template-columns:20px 1fr auto;column-gap:6px;line-height:20px;min-width:0}
+.cell i{font-style:normal;color:var(--dim)}
+.bar{height:8px;margin-top:6px;border-radius:4px;background:var(--rule);overflow:hidden}
+.bar div{height:100%;background:var(--ok)}
+.tag{grid-column:2/4;height:16px;font-size:12px;line-height:16px;font-weight:600;color:var(--dim)}
+.max .val,.max .tag{color:var(--ink);font-weight:700}
+.min .val,.min .tag{color:var(--line2)}.min .bar div{background:var(--line2)}
+.bad .val,.bad .tag{color:var(--bad)}.bad .bar div{background:var(--bad)}
+/* Old values use the dim colour, not opacity, so they stay readable. */
+.old b,.old .val,.old .tag,.old #counts{color:var(--dim)!important}
+.old .bar div{background:var(--dim)!important}
+canvas{display:block;width:100%;height:140px}
+#ranges{margin-bottom:8px}
+#log,#copybox{width:100%;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+#copybox{height:120px}
+summary{min-height:44px;line-height:44px;cursor:pointer;font-weight:600}
+summary::marker{color:var(--dim)}
+details.card{padding-top:0;padding-bottom:0}
+details[open].card{padding-bottom:12px}
+footer{margin-top:16px;color:var(--dim);font-size:14px}
+@media(min-width:900px){
+  body{max-width:1100px}
+  .main{max-width:480px}
+  #hero{grid-template-columns:repeat(4,1fr)}
+  #info{grid-template-columns:repeat(5,1fr)}
+  .split{display:grid;grid-template-columns:3fr 2fr;gap:12px;align-items:start}
+  .split>.card{margin:0;min-width:0}
+  #cells{grid-template-columns:repeat(4,1fr);gap:8px 14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>BMS Monitor</h1><div id="devname"></div></div>
+  <button id="theme">Theme: Auto</button>
+</header>
+<p id="status" role="status"><span id="dot"></span><b id="word"></b> <span id="msg">Ei page file preview-te kaj kore na. iPhone: Bluefy app-e https link kholo. Laptop: Chrome-e kholo.</span></p>
+<!-- The text above and "disabled" stay only when the script does not run. -->
+<div class="row main"><button id="go" disabled>Connect</button><button id="demo" disabled>Demo dekho</button></div>
+<div id="stick">
+  <p id="banner" hidden>DEMO - eta nokol data, tomar battery na</p>
+  <div id="stale" hidden></div>
+  <div id="alert" role="alert"></div>
+  <div id="more" hidden></div>
+</div>
+<p id="wakehint" class="small" hidden>Screen on rakho.</p>
+<div id="warns" role="status"></div>
+<p id="notemp" class="small" hidden>Temp sensor nai, tai temp alarm bondho.</p>
+<p id="socnote" class="card" hidden></p>
+<div id="values">
+  <div class="grid" id="hero"></div>
+  <div class="grid" id="info"></div>
+  <div class="split">
+    <section class="card" id="cellcard"><h2>Cells</h2><div id="cells" role="list" aria-label="Cell voltage"></div><p id="nocells" class="small">Ekhono cell data nai.</p></section>
+    <section class="card"><h2>Chart</h2>
+      <div class="row" id="ranges"><button data-min="5">5m</button><button data-min="30">30m</button><button data-min="0">Shob</button></div>
+      <p id="nochart" class="small">Data joma hocche...</p>
+      <div id="charts" hidden>
+        <div class="small" id="cvlabel">Voltage</div><canvas id="cv" role="img" aria-label="Voltage chart"></canvas>
+        <div class="small" id="calabel">Current</div><canvas id="ca" role="img" aria-label="Current chart"></canvas>
+      </div>
+    </section>
+  </div>
+  <section class="card"><h2>Hishab (Ah / Wh)</h2>
+    <div id="counts"></div>
+    <p id="gapnote" class="small" hidden>Majhe data chilo na, tai hishab kom hote pare.</p>
+    <div class="row" style="margin-top:8px"><button id="reset">Hishab reset</button></div>
+  </section>
+</div>
+<section class="card">
+  <div class="row"><button id="sound">Sound ON</button><button id="csv">CSV download</button><button id="csvcopy">CSV copy</button></div>
+  <p class="small">Tab lukano ba phone lock thakle alarm na-o bajte pare.</p>
+  <p id="toolmsg" class="small" role="status"></p>
+  <textarea id="copybox" readonly hidden aria-label="Copy korar text"></textarea>
+</section>
+<details class="card" id="logbox"><summary>Raw log (debug)</summary>
+  <pre id="log"></pre>
+  <div class="row"><button id="logcopy">Copy</button><button id="logclear">Clear</button></div>
+</details>
+<footer>Shudhu dekhar jonno. Battery protect kore BMS ar charger, ei page na.</footer>
+<script>
+/* ===== PART A: pure functions. No DOM and no clock here, so node can test them. ===== */
+
+// READ ONLY: these three read commands are the only bytes ever sent to the BMS.
+const COMMANDS = Object.freeze({
+  3: Object.freeze([0xDD,0xA5,0x03,0x00,0xFF,0xFD,0x77]),  // voltage, current, temps...
+  4: Object.freeze([0xDD,0xA5,0x04,0x00,0xFF,0xFC,0x77]),  // cell voltages
+  5: Object.freeze([0xDD,0xA5,0x05,0x00,0xFF,0xFB,0x77]),  // BMS name
+});
+
+// Every threshold is here. Cell values are whole mV, so 3.650 V exactly is not "over 3.65".
+const LIMITS = Object.freeze({
+  cellHi:3650, cellHiClear:3600, cellLo:2800, cellLoClear:2900, diff:100, diffClear:80,
+  hot:45, hotClear:43, cold:0, coldClear:1, tempMin:-40, tempMax:120, samples:2,
+  modeAmp:0.2, restAmp:0.5, restMs:300000, gapMs:10000, socSlack:15,
+  etaAmp:0.5, etaWindowMs:60000, etaMinMs:30000, etaMaxH:48,
+  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:150, pollMs:1700,
+  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, maxRows:20000, maxLog:200, maxBuffer:600, beepMs:5000,
+  barLo:2500, barHi:3650, minSpanV:1, minSpanA:2,
+});
+
+// Frame: DD, register, status, length, data..., checksum(2), 77
+function checksum(f, n){
+  let sum = 0;
+  for (let i = 2; i < 4 + n; i++) sum += f[i];
+  return (0x10000 - sum) & 0xFFFF;
+}
+function checkFrame(f){
+  const n = f[3];
+  if (f[0] !== 0xDD || f.length !== n + 7 || f[n+6] !== 0x77) return false;
+  return checksum(f, n) === ((f[n+4] << 8) | f[n+5]);
+}
+// Makes a fake BMS *reply* for demo and tests. It is never sent anywhere.
+function buildFrame(reg, data, status = 0){
+  const f = [0xDD, reg, status, data.length, ...data];
+  const c = checksum(f, data.length);
+  return [...f, c >> 8, c & 0xFF, 0x77];
+}
+
+// Position of a complete, believable reply after the start of buf, or 0.
+function laterFrame(buf){
+  for (let i = buf.indexOf(0xDD, 1); i > 0; i = buf.indexOf(0xDD, i + 1)) {
+    const reg = buf[i+1], status = buf[i+2], n = buf[i+3];
+    const fits = status ? n === 0 : reg === 3 ? n >= 23 : reg === 4 ? n > 0 && n % 2 === 0 : reg === 5 && n > 0;
+    if (reg >= 3 && reg <= 5 && fits && checkFrame(buf.slice(i, i + n + 7))) return i;
+  }
+  return 0;
+}
+
+// Bluetooth gives a reply in pieces of about 20 bytes. This joins the pieces into frames.
+function makeAssembler(){
+  let buf = [];
+  return {
+    reset(){ buf = []; },
+    push(bytes){
+      const out = [];
+      buf.push(...bytes);
+      for (;;) {
+        // Skipping to DD also skips the FFAA... frames of the Bluetooth module itself.
+        const at = buf.indexOf(0xDD);
+        if (at < 0) { buf = []; break; }
+        if (at > 0) buf = buf.slice(at);
+        if (buf.length < 2) break;
+        if (buf[1] < 3 || buf[1] > 5) { buf.shift(); continue; }   // false header
+        if (buf.length < 4) break;
+        const size = buf[3] + 7;
+        if (buf.length < size) {
+          // Maybe the length byte is wrong. A complete good reply further on proves that.
+          const next = laterFrame(buf);
+          if (!next) break;                                        // wait for more
+          buf = buf.slice(next); continue;
+        }
+        const f = buf.slice(0, size);
+        if (checkFrame(f)) { out.push(f); buf = buf.slice(size); }
+        else buf.shift();                                          // damaged: look for next DD
+      }
+      if (buf.length > LIMITS.maxBuffer) buf = buf.slice(-LIMITS.maxBuffer);
+      return out;
+    },
+  };
+}
+
+function parseBasic(d){
+  if (d.length < 23 || d.length < 23 + 2 * d[22]) return null;
+  const u = i => (d[i] << 8) | d[i+1];
+  const s = i => u(i) > 32767 ? u(i) - 65536 : u(i);
+  const temps = [];
+  for (let i = 0; i < d[22]; i++) {
+    const t = (u(23 + i*2) - 2731) / 10;       // BMS sends 0.1 kelvin
+    temps.push(t < LIMITS.tempMin || t > LIMITS.tempMax ? null : t);  // null = broken sensor
+  }
+  return {volt:u(0)/100, amp:s(2)/100, left:u(4)/100, full:u(6)/100, cycles:u(8),
+          balance:(u(12) + u(14) * 65536), prot:u(16), soc:d[19], fet:d[20],
+          chg:!!(d[20]&1), dsg:!!(d[20]&2), count:d[21], temps};
+}
+function parseCells(d){
+  if (!d.length || d.length % 2) return null;
+  const out = [];
+  for (let i = 0; i < d.length; i += 2) out.push((d[i] << 8) | d[i+1]);
+  return out;                                  // whole mV
+}
+// Cell data counts only when it has as many cells as reply 03 says (0 = the BMS does not say).
+function validCells(cells, count){ return cells && (!count || cells.length === count) ? cells : null; }
+function parseName(d){
+  return d.filter(c => c >= 32 && c <= 126).map(c => String.fromCharCode(c)).join('').trim();
+}
+
+const PROT = ['Cell voltage beshi','Cell voltage kom','Pack voltage beshi','Pack voltage kom',
+  'Charge-e beshi gorom','Charge-e beshi thanda','Discharge-e beshi gorom','Discharge-e beshi thanda',
+  'Charge current beshi','Discharge current beshi','Short circuit','BMS IC error','MOS software lock'];
+function protWords(bits){
+  const out = [];
+  for (let i = 0; i < 16; i++) if (bits & (1 << i)) out.push(PROT[i] || 'Ojana bit ' + i);
+  return out;
+}
+function mode(amp){
+  return amp >= LIMITS.modeAmp ? 'chg' : amp <= -LIMITS.modeAmp ? 'dsg' : 'idle';
+}
+const volts = mv => (mv / 1000).toFixed(3);
+
+// sample: {volt, amp, soc, temps, prot, count, cells}. Replies 03 and 04 come one after the other, so
+// each may be judged alone: without volt only the cells are judged, without cells only the rest.
+// cells = null means: asked, but no good answer.
+// Returns the alarms to show and the state to pass in next time.
+function evalAlarms(sample, prevState){
+  const prev = prevState || {}, state = {}, active = [];
+  // want: true = trigger, false = clear, null = between the two levels,
+  // undefined = data missing, so nothing changes (missing data must never clear an alarm).
+  const step = (id, level, want, text, need = LIMITS.samples, needOff = need) => {
+    const a = Object.assign({on:false, hits:0, text:''}, prev[id]);
+    if (want !== undefined) {
+      // To trigger, a reading between the levels keeps the count (3.700, 3.650, 3.700 is an alarm).
+      // To clear, it starts the count again.
+      if (want === a.on || (want === null && a.on)) a.hits = 0;
+      else if (want !== null && ++a.hits >= (want ? need : needOff)) { a.on = want; a.hits = 0; }
+      if (a.on) a.text = text;
+    }
+    state[id] = a;
+    if (a.on) active.push({id, level, text:a.text});
+  };
+  // on = trigger reached, off = clear level reached
+  const pick = (on, off) => on ? true : off ? false : null;
+
+  const c = sample.cells, L = LIMITS, basic = sample.volt !== undefined;
+  const max = c ? Math.max(...c) : 0, min = c ? Math.min(...c) : 0;
+  const n = state.n = sample.count || (c ? c.length : prev.n);
+  const pack = basic ? Math.round(sample.volt * 100) * 10 : 0;
+  const temps = sample.temps || [], known = temps.filter(t => t !== null), broken = known.length < temps.length;
+  const top = Math.max(...known), low = Math.min(...known), charging = basic && mode(sample.amp) === 'chg';
+
+  step('cellhi', 'red', c ? pick(max > L.cellHi, max <= L.cellHiClear) : undefined,
+    c && 'Cell ' + (c.indexOf(max) + 1) + ' ' + volts(max) + 'V: 3.65V par. Charger khulo.');
+  step('packhi', 'red', basic && n ? pick(pack > n * L.cellHi, pack <= n * L.cellHiClear) : undefined,
+    basic && 'Pack ' + sample.volt.toFixed(2) + 'V: beshi. Charger khulo.');
+  step('celllo', 'red', c ? pick(min < L.cellLo, min >= L.cellLoClear) : undefined,
+    c && 'Cell ' + (c.indexOf(min) + 1) + ' ' + volts(min) + 'V: khub kom. Load bondho koro.');
+  step('packlo', 'red', basic && n ? pick(pack < n * L.cellLo, pack >= n * L.cellLoClear) : undefined,
+    basic && 'Pack ' + sample.volt.toFixed(2) + 'V: khub kom. Load bondho koro.');
+  // A sensor that stops working is missing data: it may not clear a hot/cold alarm.
+  step('hot', 'red', top > L.hot ? true : broken || !known.length ? undefined : pick(false, top <= L.hotClear),
+    'Temp ' + top.toFixed(1) + '°C: beshi gorom.');
+  step('cold', 'red', !basic ? undefined : !charging ? false : low < L.cold ? true : broken || !known.length ? undefined : pick(false, low >= L.coldClear),
+    '0°C-er niche charge hocche. Charger khulo.');
+  step('prot', 'red', basic ? sample.prot !== 0 : undefined, 'BMS protection: ' + protWords(sample.prot).join(', '), 1);
+  step('diff', 'warn', c ? pick(max - min > L.diff, max - min <= L.diffClear) : undefined,
+    'Cell difference ' + volts(max - min) + 'V: 0.1V-er beshi.');
+  step('tempbad', 'warn', basic ? broken : undefined, 'Sensor noshto ba khub gorom, haat na diye check koro.');
+  step('nocells', 'warn', c === undefined ? undefined : c === null, 'Cell data asche na, cell alarm kaj korche na.', L.samples, 1);
+  return {active, state};
+}
+
+// since = when the battery came to rest (null = not at rest).
+function restStep(state, amp, t){
+  if (Math.abs(amp) >= LIMITS.restAmp) return {since:null, last:t};
+  const goOn = state && state.since != null && t >= state.last && t - state.last <= LIMITS.gapMs;
+  return {since: goOn ? state.since : t, last:t};
+}
+// LFP voltage is nearly flat, so voltage only tells a wide % range.
+function socBand(avgMv){
+  if (avgMv < 3000) return [0, 10];
+  if (avgMv < 3200) return [0, 20];
+  if (avgMv < 3250) return [10, 35];
+  if (avgMv < 3290) return [20, 60];
+  if (avgMv < 3320) return [35, 80];
+  if (avgMv < 3345) return [55, 100];
+  return [80, 100];
+}
+function socCheck(soc, avgMv, mode, restMs){
+  const [lo, hi] = socBand(avgMv);
+  const over = soc > hi + LIMITS.socSlack, under = soc < lo - LIMITS.socSlack;
+  let result = 'unknown';
+  if (restMs >= LIMITS.restMs) result = over || under ? 'bad' : 'ok';
+  // Charging lifts the voltage and discharging lowers it, so only one side means something.
+  else if ((mode === 'chg' && over) || (mode === 'dsg' && under)) result = 'doubt';
+  return {result, lo, hi};
+}
+// Do we trust the BMS %? Only a rest check can say yes. Doubt stays until the next good rest check.
+// bad = the last failed rest check, for the notice.
+function trustStep(trust, check){
+  if (check.result === 'ok') return {ok:true, bad:null};
+  if (check.result === 'bad') return {ok:false, bad:check};
+  return check.result === 'doubt' ? {ok:false, bad:trust.bad} : trust;
+}
+// Mean current of the last minute, or null when there is less than 30 s of it.
+// It goes back only as far as the battery did the same thing (charge or discharge) without a gap.
+function meanAmp(rows){
+  const end = rows[rows.length-1], now = mode(end.a);
+  if (now === 'idle') return null;
+  let sum = 0, n = 0, first = end;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (mode(r.a) !== now || end.t - r.t > LIMITS.etaWindowMs || first.t - r.t > LIMITS.gapMs) break;
+    sum += r.a; n++; first = r;
+  }
+  return end.t - first.t >= LIMITS.etaMinMs ? sum / n : null;
+}
+// null = show nothing. hours = null means "we do not trust the BMS %".
+function eta(sample, ampAvg, trusted){
+  if (ampAvg == null || Math.abs(ampAvg) < LIMITS.etaAmp || !(sample.full > 0)) return null;
+  if (!trusted) return {hours:null, text:'Hishab kora jacche na (BMS % thik na-o hote pare)'};
+  const charging = ampAvg > 0, ah = charging ? sample.full - sample.left : sample.left;
+  if (ah <= 0) return null;
+  const hours = ah / Math.abs(ampAvg), m = Math.round(hours * 60);
+  let text = hours > LIMITS.etaMaxH ? '>48h (andaj)'
+    : '~' + (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm (andaj)';
+  if (charging) text += ', shesh dike current kome, tai beshi lagbe';
+  return {hours, text};
+}
+
+// Time for ages and waiting. mono (performance.now) ignores clock changes but can stop while the phone
+// sleeps, so a big jump of the wall clock counts as slept time. It never goes back.
+function clockStep(c, mono, wall){
+  const dm = mono - c.mono, dw = wall - c.wall;
+  return {t: c.t + (dw - dm > 1000 ? dw : dm), mono, wall};
+}
+function ageText(ms){
+  const s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60);
+  return s < 60 ? s + ' sec' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' ghonta ' + (m % 60) + ' min';
+}
+
+// Adds the charge between two samples {t,v,a}. In and out are kept apart.
+function countStep(c, prev, cur){
+  const dt = prev ? cur.t - prev.t : 0;
+  if (dt <= 0 || dt > LIMITS.gapMs) return c;
+  const out = Object.assign({}, c), h = dt / 3600000;
+  const add = (a, w) => { if (a > 0) { out.inAh += a; out.inWh += w; } else { out.outAh -= a; out.outWh -= w; } };
+  const p0 = prev.v * prev.a, p1 = cur.v * cur.a;
+  if (prev.a * cur.a < 0) {                    // current changed direction: two triangles
+    const f = prev.a / (prev.a - cur.a);
+    add(prev.a / 2 * h * f, p0 / 2 * h * f);
+    add(cur.a / 2 * h * (1 - f), p1 / 2 * h * (1 - f));
+  } else add((prev.a + cur.a) / 2 * h, (p0 + p1) / 2 * h);
+  return out;
+}
+const newCounter = () => ({inAh:0, outAh:0, inWh:0, outWh:0});
+
+function toCsv(rows){
+  let nt = 0, nc = 0;
+  for (const r of rows) { nt = Math.max(nt, r.temps.length); nc = Math.max(nc, r.cells ? r.cells.length : 0); }
+  const seq = (n, f) => Array.from({length:n}, (_, i) => f(i));
+  const lines = [['time_iso','source','pack_v','current_a','power_w','bms_soc', ...seq(nt, i => 'temp' + (i+1)),
+    'prot_hex','charge_mos','discharge_mos', ...seq(nc, i => 'cell' + (i+1))]];
+  for (const r of rows) lines.push([new Date(r.wall).toISOString(), r.source, r.v.toFixed(2), r.a.toFixed(2),
+    (r.v * r.a).toFixed(1), r.soc, ...seq(nt, i => r.temps[i] == null ? '' : r.temps[i].toFixed(1)),
+    '0x' + r.prot.toString(16).toUpperCase().padStart(4, '0'), r.fet & 1 ? 1 : 0, r.fet & 2 ? 1 : 0,
+    ...seq(nc, i => r.cells && r.cells[i] != null ? volts(r.cells[i]) : '')]);
+  return lines.map(l => l.join(',')).join('\r\n') + '\r\n';
+}
+
+// Cut the line where data is missing. Must run before downsample, which makes its own wide steps.
+function segments(points){
+  const out = [];
+  points.forEach((p, i) => {
+    const dt = i ? p.t - points[i-1].t : -1;
+    if (dt < 0 || dt > LIMITS.gapMs) out.push([]);
+    out[out.length-1].push(p);
+  });
+  return out;
+}
+// points {t,y}: keep the lowest and highest of each of n time slots, so spikes stay visible.
+function downsample(points, n){
+  n = Math.max(1, Math.floor(n));
+  if (points.length <= 2 * n) return points.slice();
+  const t0 = points[0].t, span = (points[points.length-1].t - t0) || 1, out = [];
+  let slot = -1, lo = null, hi = null;
+  const flush = () => {
+    if (!lo) return;
+    if (lo === hi) out.push(lo); else if (lo.t <= hi.t) out.push(lo, hi); else out.push(hi, lo);
+  };
+  for (const p of points) {
+    const k = Math.min(n - 1, Math.floor((p.t - t0) / span * n));
+    if (k !== slot) { flush(); slot = k; lo = hi = p; }
+    else { if (p.y < lo.y) lo = p; if (p.y > hi.y) hi = p; }
+  }
+  flush();
+  return out;
+}
+// Seconds to wait before reconnect attempt n (1, 2, 3...).
+function backoff(n){ return [1, 2, 5, 10][Math.max(0, Math.min(n - 1, 3))]; }
+
+// Fake data for the demo, t in seconds, repeating every 60 s. Returns the data part of replies 03 and 04.
+function demoSample(t){
+  const s = ((t % 60) + 60) % 60, alarm = s >= 54;
+  const amp = s < 20 || alarm ? 10 : s < 30 ? 0 : -15;
+  const base = alarm ? 3600 : amp > 0 ? 3335 : amp < 0 ? 3270 : 3305;
+  const cells = Array.from({length:24}, (_, i) => base + Math.round(4 * Math.sin(i * 1.7 + s / 9)));
+  if (alarm) cells[6] = 3660;
+  const b = v => [(v >> 8) & 0xFF, v & 0xFF];
+  const pack = Math.round(cells.reduce((x, y) => x + y, 0) / 10);
+  const basic = [...b(pack), ...b(amp * 100), ...b(2400), ...b(4000), ...b(12), 0, 0,
+    ...b(alarm ? 1 << 6 : 0), 0, 0, 0, 0, 0x20, 60, 3, 24, 2,
+    ...b(2731 + 290 + Math.round(5 * Math.sin(s / 10))), ...b(2731 + 284)];
+  return {basic, cells:cells.flatMap(b)};
+}
+
+/* ===== PART B: the page. ===== */
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  const two = (n, w = 2) => String(n).padStart(w, '0');
+  const clock = t => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); };
+  // Some browsers block storage on file pages. The page must work without it.
+  const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  let steady = {t:0, mono:performance.now(), wall:Date.now()};
+  const now = () => (steady = clockStep(steady, performance.now(), Date.now())).t;
+
+  let state = 'idle', stateText = '', changedAt = -Infinity;
+  let gen = 0;          // goes up on every start/stop; an old loop sees the change and ends
+  let link = null;      // current Bluetooth connection
+  let goodId = null;    // device that has given at least one valid reply
+  let dataId = null;    // device whose data is on screen ('demo' for the demo)
+  // rows[].t is steady time, rows[].wall is the clock time for the chart and CSV.
+  // last = newest reply 03. shown = newest good cells {cells, t}; cellsLost = the reply after them failed.
+  let rows, last, shown, cellsLost, counter, hadGap, alarms, alarmState, rest, trust, unsaved, lossBeeped, goodSince;
+
+  function clearData(){
+    rows = []; last = shown = null; cellsLost = false; counter = newCounter(); hadGap = false;
+    alarms = []; alarmState = {}; rest = null; trust = {ok:false, bad:null};
+    unsaved = false; lossBeeped = false; goodSince = 0;
+  }
+  // Starting something else wipes the data, so ask when real rows are not saved yet.
+  const okToClear = () => !unsaved || confirm('Ager data CSV kora hoy nai, muche jabe. Muchbo?');
+
+  /* --- Raw log --- */
+  let logRows = [];
+  const hex = b => Array.from(b, x => two(x.toString(16).toUpperCase())).join('');
+  function log(kind, text){
+    const d = new Date();
+    logRows.push(clock(d) + '.' + two(d.getMilliseconds(), 3) + ' ' + kind + ' ' + text);
+    if (logRows.length > LIMITS.maxLog) logRows.shift();
+    showLog();
+  }
+  function showLog(){ if ($('logbox').open) $('log').textContent = logRows.join('\n'); }
+
+  /* --- Status line and buttons --- */
+  const WORDS = {idle:'Off', picking:'Opekkha', connecting:'Opekkha', live:'Live', reconnecting:'Abar try', demo:'Demo', error:'Problem'};
+  const TEXT = {
+    idle:'Battery-r kache theke Connect chapo.', picking:'List theke battery select koro.',
+    connecting:'Connect hocche...', live:'Connected. Data asche.', silent:'Data asche na. BMS uttor dicche na.', demo:'Nokol data cholche.',
+    stopped:'Bondho kora hoyeche. Screen-er data purano.', cancel:'Kono device select koro nai.',
+    noBt:'Ei browser-e Bluetooth nei. iPhone: Bluefy app. Android/PC: Chrome.',
+    noHttps:'Ei page https link diye kholo. File ba http diye khulle Bluetooth cholbe na.',
+    denied:'Bluetooth permission bondho. Phone/browser settings-e Bluetooth permission on koro.',
+    gaveUp:'10 min try korlam, pai nai. Kache giye Connect chapo.',
+    locked:'BMS password chacche. Ei page password dey na.'};
+  const hasBt = () => !!navigator.bluetooth;      // asked each time: a browser app may add it a little late
+  const isBusy = () => ['picking','connecting','live','reconnecting'].includes(state);
+
+  function setState(next, text){
+    const lost = state === 'live' && (next === 'reconnecting' || next === 'error');
+    if (next !== state) { log('--', next); changedAt = now(); }
+    state = next; stateText = text || TEXT[next];
+    setText($('go'), isBusy() ? 'Thamao' : 'Connect');
+    $('go').disabled = !hasBt() && !isBusy();
+    setText($('demo'), next === 'demo' ? 'Demo bondho koro' : 'Demo dekho');
+    $('demo').disabled = isBusy();
+    $('banner').hidden = next !== 'demo';
+    document.title = next === 'demo' ? 'DEMO - BMS Monitor' : 'BMS Monitor';
+    if (lost) lossBeep();
+    keepAwake();
+    showAge();
+  }
+  // "Live" is shown only while data really comes.
+  function showStatus(old){
+    const silent = state === 'live' && old;
+    $('dot').className = silent ? 'wait' : state === 'live' || state === 'error' ? state : state === 'idle' ? '' : 'wait';
+    setText($('word'), (silent ? 'Opekkha' : WORDS[state]) + ':');
+    setText($('msg'), silent ? TEXT.silent : stateText);
+  }
+  const goIdle = text => setState('idle', text || (hasBt() ? TEXT.idle : window.isSecureContext ? TEXT.noBt : TEXT.noHttps));
+
+  /* --- Bluetooth --- */
+  function err(message, extra){ return Object.assign(new Error(message), extra); }
+  // Some browsers reject with a string or with nothing at all. Always returns something with a message.
+  const toErr = e => e && e.message ? e : err(typeof e === 'string' && e || e && e.name || 'karon jana jay nai', e && e.name ? {name:e.name} : {});
+
+  function onData(l, e){
+    const v = e.target.value;
+    // The view can be a part of a bigger buffer, so offset and length are needed.
+    const part = [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)];
+    log('RX', hex(part));
+    for (const f of l.asm.push(part))
+      if (l.waiting && f[1] === l.waiting.reg) l.waiting.done(f);  // a late reply to an older question is ignored
+  }
+
+  // The only place that sends to the BMS. It takes a register number, never bytes.
+  async function ask(l, reg){
+    let problem;
+    for (let i = 0; i < LIMITS.tries; i++) {     // a sleeping module can miss the first command
+      if (l.dead) throw err('Connection gese');
+      let timer;
+      try {
+        return await new Promise((done, fail) => {
+          l.asm.reset();
+          l.waiting = {reg, done, fail};
+          // Shorter for cells and name: when they never answer, reply 03 must still come within staleMs.
+          timer = setTimeout(() => fail(err('BMS uttor dey nai')), reg === 3 ? LIMITS.replyMs : LIMITS.cellReplyMs);
+          const bytes = new Uint8Array(COMMANDS[reg]), props = l.tx.properties || {};   // not every browser has properties
+          const quick = l.tx.writeValueWithoutResponse && (props.writeWithoutResponse || !l.tx.writeValue);
+          log('TX', hex(bytes));
+          Promise.resolve(quick ? l.tx.writeValueWithoutResponse(bytes) : l.tx.writeValue(bytes)).catch(fail);
+        });
+      } catch (e) { problem = toErr(e); }
+      finally { clearTimeout(timer); l.waiting = null; }
+      await l.pause(LIMITS.askGapMs);
+    }
+    throw problem;
+  }
+
+  function closeLink(){
+    const l = link; link = null;
+    if (!l) return;
+    if (l.rx) l.rx.removeEventListener('characteristicvaluechanged', l.onData);
+    l.dev.removeEventListener('gattserverdisconnected', l.onDrop);
+    l.onDrop();
+    try { l.dev.gatt.disconnect(); } catch (e) {}
+  }
+
+  async function openLink(dev){
+    closeLink();
+    const l = link = {dev, asm:makeAssembler(), waiting:null, dead:false};
+    const dropped = new Promise(r => {
+      l.onDrop = () => { l.dead = true; if (l.waiting) l.waiting.fail(err('Connection gese')); r(); };
+    });
+    l.pause = ms => Promise.race([sleep(ms), dropped]);   // a drop ends the pause at once
+    l.onData = e => { if (!l.dead) onData(l, e); };
+    const alive = x => {
+      if (!l.dead) return x;
+      // Connect finished after we gave up: close it, unless a newer link uses this device.
+      if (!link || link.dev !== dev) try { dev.gatt.disconnect(); } catch (e) {}
+      throw err('Connection gese');
+    };
+    const work = (async () => {
+      const server = alive(await dev.gatt.connect());
+      dev.addEventListener('gattserverdisconnected', l.onDrop);
+      let service;
+      try { service = await server.getPrimaryService(0xFF00); }
+      catch (e) { throw e && e.name === 'NotFoundError' ? err('Eta JBD BMS mone hocche na') : e; }
+      alive();
+      const rx = alive(await service.getCharacteristic(0xFF01));
+      l.tx = alive(await service.getCharacteristic(0xFF02));
+      l.rx = rx;
+      rx.addEventListener('characteristicvaluechanged', l.onData);
+      alive(await rx.startNotifications());
+    })();
+    work.catch(() => {});                        // it may fail later, after the timeout below
+    let timer;
+    const late = new Promise((_, fail) => { timer = setTimeout(() => fail(err('Connect hote beshi time nilo')), LIMITS.linkMs); });
+    try { await Promise.race([work, late, dropped.then(() => { throw err('Connection gese'); })]); }
+    finally { clearTimeout(timer); }
+    return l;
+  }
+
+  // Data part of the reply, or null when this question failed.
+  async function read(l, reg){
+    let f;
+    try { f = await ask(l, reg); } catch (e) { return null; }
+    if (f[2] === 0x80 && reg !== 5) throw err(TEXT.locked, {locked:true});
+    return f[2] === 0 ? f.slice(4, 4 + f[3]) : null;
+  }
+
+  // Asks again and again until the connection is lost (throws) or gen changes (returns).
+  async function poll(l, my, onGood){
+    let misses = 0, named = false;
+    const stillLinked = () => { if (l.dead) throw err('Connection gese'); };
+    for (;;) {
+      const d3 = await read(l, 3);
+      if (my !== gen) return;
+      stillLinked();
+      const basic = d3 && parseBasic(d3);
+      if (basic) {
+        misses = 0;
+        commitBasic(basic, 'bms'); onGood();     // show it now, do not wait for the cells
+        await l.pause(LIMITS.askGapMs);
+        const d4 = await read(l, 4);
+        if (my !== gen) return;
+        // Link lost while waiting: count it as missing cells, or repeated drops here would hide old cells.
+        const gotCells = commitCells(l.dead ? null : d4 && parseCells(d4));
+        stillLinked();
+        if (!named && gotCells) {
+          named = true;
+          await l.pause(LIMITS.askGapMs);
+          const d5 = await read(l, 5);
+          if (my !== gen) return;
+          const name = d5 && parseName(d5);
+          if (name) setText($('devname'), name);
+        }
+      } else if (++misses >= LIMITS.maxMisses) throw err('BMS uttor dey nai');
+      stillLinked();
+      await l.pause(LIMITS.pollMs);
+      if (my !== gen) return;
+      stillLinked();
+    }
+  }
+
+  // One run = one press of Connect, including all automatic reconnects.
+  async function run(dev, my){
+    let n = 0, lostAt = null, failedAt = 0;
+    for (;;) {
+      let problem;
+      try {
+        const l = await openLink(dev);
+        if (my !== gen) return;
+        await poll(l, my, () => {
+          goodId = dev.id; n = 0; lostAt = null;
+          if (state !== 'live') setState('live');
+        });
+      } catch (e) { problem = toErr(e); }
+      if (my !== gen) return;
+      closeLink();
+      if (shown) cellsLost = true;               // after a reconnect these cells are old until new ones come
+      goodSince = now();                         // the 10 s of steady data starts again
+      log('--', problem.message);
+      if (problem.locked) return setState('error', problem.message);
+      if (goodId !== dev.id) return setState('error', 'Hoy nai: ' + problem.message + '. JBD app bondho kore abar try koro.');
+      // One round takes under a minute. Much longer means the page was frozen, not that we tried all that time.
+      const t = now(), frozen = t - failedAt > LIMITS.frozenMs && document.visibilityState === 'visible';
+      if (lostAt === null || frozen) { lostAt = t; n = 0; }
+      failedAt = t;
+      if (t - lostAt >= LIMITS.giveUpMs) return setState('error', TEXT.gaveUp);
+      n++;
+      setState('reconnecting', 'Connection gese. Abar try kortesi (' + n + ')...');
+      await sleep(backoff(n) * 1000);
+      if (my !== gen) return;
+    }
+  }
+
+  async function connect(){
+    unlockAudio();                               // sound and the device list both need this click
+    if (state === 'demo') stopDemo();
+    const my = ++gen;
+    setState('picking');
+    let dev;
+    try {
+      dev = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:[0xFF00]});
+    } catch (x) {
+      if (my !== gen) return;
+      const e = toErr(x);
+      // Cancel, "no permission" and "Bluetooth is off" have the same error name; only the message differs.
+      if (e.name === 'NotAllowedError' || (e.name === 'NotFoundError' && /denied|disabled/i.test(e.message)))
+        return setState('error', TEXT.denied);
+      if (/cancel/i.test(e.message) || (e.name === 'NotFoundError' && !/adapter/i.test(e.message))) return goIdle(TEXT.cancel);
+      return setState('error', 'Hoy nai: ' + e.message + '. JBD app bondho kore abar try koro.');
+    }
+    if (my !== gen) {                            // stopped while the list was open; leave a newer link alone
+      if (!link || link.dev !== dev) try { dev.gatt.disconnect(); } catch (e) {}
+      return;
+    }
+    lossBeeped = false;
+    if (dataId !== dev.id) {
+      if (!okToClear()) return goIdle(TEXT.cancel);
+      clearData(); dataId = dev.id; render(); drawCharts();
+      setText($('devname'), dev.name || 'BMS');
+    }
+    setState('connecting');
+    run(dev, my);
+  }
+  function stop(){
+    gen++;
+    closeLink();
+    goIdle(last ? TEXT.stopped : '');
+  }
+
+  /* --- Demo: fake frames go through the same assembler and parser as real ones --- */
+  let demoTimer = 0;
+  function startDemo(){
+    unlockAudio();
+    if (!okToClear()) return;
+    gen++; clearData(); dataId = 'demo';
+    setText($('devname'), 'DEMO');
+    setState('demo');
+    const asm = makeAssembler();
+    let t = 0;
+    const tick = () => {
+      const s = demoSample(t++), got = {};
+      const bytes = [...buildFrame(3, s.basic), ...buildFrame(4, s.cells)];
+      for (let i = 0; i < bytes.length; i += 20)
+        for (const f of asm.push(bytes.slice(i, i + 20))) got[f[1]] = f.slice(4, 4 + f[3]);
+      commitBasic(parseBasic(got[3]), 'demo');
+      commitCells(parseCells(got[4]));
+    };
+    clearInterval(demoTimer);
+    demoTimer = setInterval(tick, 1000);
+    tick();
+  }
+  function stopDemo(){
+    gen++;
+    clearInterval(demoTimer);
+    clearData(); dataId = null;                  // fake numbers must not stay without the banner
+    setText($('devname'), '');
+    goIdle();
+    render(); drawCharts();
+  }
+
+  /* --- One new sample: first reply 03, then the cells of reply 04 --- */
+  function commitBasic(basic, source){
+    const t = now(), prev = rows[rows.length-1];
+    const row = {source, t, wall:Date.now(), v:basic.volt, a:basic.amp, soc:basic.soc, cells:null, temps:basic.temps, prot:basic.prot, fet:basic.fet};
+    if (prev && t - prev.t > LIMITS.gapMs) hadGap = true;
+    counter = countStep(counter, prev, row);
+    rows.push(row);
+    if (rows.length > LIMITS.maxRows) rows.shift();
+    if (source === 'bms') unsaved = true;
+    // Data that comes and goes is one loss. A new loss counts only after 10 s of steady data.
+    if (!last || t - last.t > LIMITS.staleMs) goodSince = t;
+    if (t - goodSince >= LIMITS.goodMs) lossBeeped = false;
+    last = {basic, t};
+    rest = restStep(rest, basic.amp, t);
+    judge(basic);
+    render(); drawCharts(); showAge();
+  }
+  // Returns true for good cells. Bad or missing cells leave the last good ones on screen, marked as old.
+  function commitCells(list){
+    const {basic, t} = last, cells = validCells(list, basic.count);
+    cellsLost = !cells;
+    if (cells) {
+      shown = {cells, t};
+      rows[rows.length-1].cells = cells;
+      const avg = cells.reduce((x, y) => x + y, 0) / cells.length;
+      const check = socCheck(basic.soc, avg, mode(basic.amp), rest.since === null ? 0 : t - rest.since);
+      trust = trustStep(trust, Object.assign(check, {avg, soc:basic.soc}));
+    }
+    judge({cells, count:basic.count});
+    render(); showAge();
+    return !!cells;
+  }
+  function judge(sample){
+    const before = new Set(alarms.map(a => a.id)), r = evalAlarms(sample, alarmState);
+    alarms = r.active; alarmState = r.state;
+    if (alarms.some(a => a.level === 'warn' && !before.has(a.id))) beep(600, 150, 1);
+  }
+
+  /* --- Screen: tiles are made once, later only the text changes --- */
+  function tile(box, label, wide){
+    const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('b');
+    s.textContent = label; b.textContent = '-';
+    if (wide) d.className = 'wide';
+    d.append(s, b); $(box).append(d);
+    return {box:d, value:b};
+  }
+  const T = {
+    volt:tile('hero','Voltage'), amp:tile('hero','Current'), watt:tile('hero','Power'), soc:tile('hero','BMS %'),
+    eta:tile('info','Koto time lagbe', true), cap:tile('info','Baki / full'), diff:tile('info','Cell difference'),
+    max:tile('info','Max cell'), min:tile('info','Min cell'), temp:tile('info','Temp'),
+    chg:tile('info','Charge MOS'), dsg:tile('info','Discharge MOS'), cyc:tile('info','Cycles')};
+  const MODE = {chg:'Charge hocche', dsg:'Discharge hocche', idle:'Boshe ache'};
+  const modeWord = document.createElement('span');  // under the current value
+  T.amp.value.after(modeWord);
+  const socWord = document.createElement('span');   // under the BMS %, until a rest check says it is right
+  socWord.textContent = 'thik na-o hote pare';
+  T.soc.value.after(socWord);
+  const signed = (x, n) => (x > 0 ? '+' : '') + x.toFixed(n);
+
+  // Like replaceChildren, which older iPhones do not have.
+  function fill(box, nodes){ box.textContent = ''; box.append(...nodes); }
+  let cellRows = [];
+  function buildCells(n){
+    cellRows = Array.from({length:n}, (_, i) => {
+      const el = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
+      const row = el('div', 'cell'), num = el('i', ''), mid = el('div', ''), bar = el('div', 'bar'), fill = el('div', '');
+      const tag = el('span', 'tag'), val = el('span', 'val');
+      num.textContent = i + 1;
+      row.setAttribute('role', 'listitem');
+      bar.append(fill); mid.append(bar); row.append(num, mid, val, tag);
+      return {row, fill, tag, val};
+    });
+    fill($('cells'), cellRows.map(c => c.row));
+  }
+
+  function render(){
+    const set = (k, v) => setText(T[k].value, v);
+    const b = last && last.basic, c = shown && shown.cells;
+    socWord.hidden = !b || trust.ok;
+    $('notemp').hidden = !b || b.temps.length > 0;
+    if (!b) {
+      for (const k in T) set(k, '-');
+      setText(modeWord, '-');
+      buildCells(0);
+    } else {
+      set('volt', b.volt.toFixed(2) + ' V');
+      set('amp', signed(b.amp, 2) + ' A');
+      setText(modeWord, MODE[mode(b.amp)]);
+      set('watt', Math.round(b.volt * b.amp) + ' W');
+      set('soc', b.soc + ' %');
+      set('cap', b.left.toFixed(1) + ' / ' + b.full.toFixed(1) + ' Ah');
+      set('temp', b.temps.length ? b.temps.map(t => t === null ? 'sensor?' : t.toFixed(1) + '°C').join(' / ') : '-');
+      set('chg', b.chg ? 'ON' : 'OFF');
+      set('dsg', b.dsg ? 'ON' : 'OFF');
+      set('cyc', String(b.cycles));
+      const trusted = trust.ok && !cellsLost;
+      const e = eta(b, trusted ? meanAmp(rows) : b.amp, trusted);   // "cannot tell" needs no 30 s of data
+      set('eta', e ? e.text : '-');
+
+      const n = c ? c.length : 0;
+      if (n !== cellRows.length) buildCells(n);
+      const max = c && Math.max(...c), min = c && Math.min(...c);
+      const hi = c && max > min ? c.indexOf(max) : -1, lo = c && max > min ? c.indexOf(min) : -1;
+      set('diff', c ? volts(max - min) + ' V' : '-');
+      set('max', c ? '#' + (c.indexOf(max) + 1) + ': ' + volts(max) + ' V' : '-');
+      set('min', c ? '#' + (c.indexOf(min) + 1) + ': ' + volts(min) + ' V' : '-');
+      cellRows.forEach((r, i) => {
+        const part = (c[i] - LIMITS.barLo) / (LIMITS.barHi - LIMITS.barLo);
+        r.fill.style.width = Math.max(0, Math.min(1, part)) * 100 + '%';
+        setText(r.val, volts(c[i]) + ' V');
+        const bal = Math.floor(b.balance / 2 ** i) % 2 === 1;
+        setText(r.tag, [i === hi ? 'max' : i === lo ? 'min' : '', bal ? 'bal' : ''].filter(Boolean).join(' '));
+        r.row.className = 'cell' + (i === hi ? ' max' : i === lo ? ' min' : '') +
+          (c[i] > LIMITS.cellHi || c[i] < LIMITS.cellLo ? ' bad' : '');   // red only at the alarm level
+      });
+    }
+    const bad = trust.bad;
+    $('socnote').hidden = !bad;
+    if (bad) setText($('socnote'), 'BMS dekhay ' + bad.soc + '%, kintu rest voltage ' + volts(bad.avg) +
+      'V/cell onujayi andaj ' + bad.lo + '-' + bad.hi + '%. BMS % thik na-o hote pare. Eta motamuti hishab.');
+    showCounter();
+  }
+  function showCounter(){
+    setText($('counts'), 'Ei session: +' + counter.inAh.toFixed(2) + ' Ah / -' + counter.outAh.toFixed(2) + ' Ah, +' +
+      counter.inWh.toFixed(0) + ' Wh / -' + counter.outWh.toFixed(0) + ' Wh');
+    $('gapnote').hidden = !hadGap;
+  }
+
+  /* --- Old data and alarms: runs every second and after every sample --- */
+  const isStale = () => !!last && (state === 'idle' || state === 'error' || now() - last.t > LIMITS.staleMs);
+  const CELL_ALARMS = ['cellhi', 'celllo', 'diff'];
+  let wasOld = false;
+  function showAge(){
+    const old = isStale();
+    showStatus(old);
+    $('values').className = old ? 'old' : '';
+    $('stale').hidden = !old;
+    if (old) setText($('stale'), 'Purano data: ' + ageText(now() - last.t) + ' age');
+    if (old !== wasOld) { wasOld = old; drawCharts(); }
+    if (old && state === 'live') lossBeep();
+
+    const cellsOld = !!shown && cellsLost;
+    for (const el of [$('cellcard'), T.diff.box, T.max.box, T.min.box]) el.classList.toggle('old', cellsOld);
+    $('nocells').hidden = !!shown && !cellsOld;
+    setText($('nocells'), cellsOld ? 'Purano cell data: ' + ageText(now() - shown.t) + ' age' : 'Ekhono cell data nai.');
+
+    const text = a => a.text + (old ? ' (purano data)' : cellsOld && CELL_ALARMS.includes(a.id) ? ' (purano cell data)' : '');
+    showList($('alert'), alarms.filter(a => a.level === 'red').map(text));
+    // When not all red alarms fit, say how many there are.
+    $('more').hidden = $('alert').scrollHeight <= $('alert').clientHeight + 1;
+    setText($('more'), 'Mot ' + $('alert').children.length + ' ta alarm. Box-er bhitor scroll koro.');
+    showList($('warns'), alarms.filter(a => a.level === 'warn').map(text));
+    if (!old && alarms.some(a => a.level === 'red') && now() - lastRed >= LIMITS.beepMs && beep(880, 150, 3))
+      lastRed = now();
+  }
+  // Touch the box only when its text changes, or a screen reader repeats it every time.
+  function showList(box, texts){
+    if (texts.join('') === box.textContent) return;
+    fill(box, texts.map(t => {
+      const d = document.createElement('div');
+      d.textContent = t;
+      return d;
+    }));
+  }
+
+  /* --- Sound --- */
+  let audio = null, soundOn = load('bms-sound') !== 'off', lastRed = -Infinity;
+  function showSound(){
+    setText($('sound'), !soundOn ? 'Sound OFF' : audio && audio.state === 'running' ? 'Sound ON' : 'Sound chalu koro');
+  }
+  // Browsers allow sound only after a click, so every main button calls this.
+  function unlockAudio(){
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!audio && Ctx) { audio = new Ctx(); audio.onstatechange = showSound; }
+      return audio ? audio.resume().then(showSound, showSound) : Promise.resolve();
+    } catch (e) { return Promise.resolve(); }
+  }
+  function beep(freq, ms, times){
+    if (!soundOn || !audio || audio.state !== 'running') return false;
+    for (let i = 0; i < times; i++) {
+      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * ms * 2 / 1000;
+      o.frequency.value = freq; g.gain.value = 0.3;
+      o.connect(g); g.connect(audio.destination);
+      o.start(at); o.stop(at + ms / 1000);
+    }
+    return true;
+  }
+  // Two low beeps, once per loss: the page can no longer watch the battery.
+  function lossBeep(){ if (!lossBeeped) { lossBeeped = true; beep(300, 250, 2); } }
+
+  /* --- Keep the screen on while connected --- */
+  let wake = null, wakeBusy = false;
+  async function keepAwake(){
+    const want = state === 'live' || state === 'reconnecting';
+    try {  // Bluefy's own function, written from memory and not tested on an iPhone
+      if (hasBt() && typeof navigator.bluetooth.setScreenDimEnabled === 'function') navigator.bluetooth.setScreenDimEnabled(want);
+    } catch (e) {}
+    if (!want && wake) { const w = wake; wake = null; w.release().catch(() => {}); }
+    if (want && !wake && !wakeBusy && navigator.wakeLock && document.visibilityState === 'visible') {
+      wakeBusy = true;
+      try {
+        const w = await navigator.wakeLock.request('screen');
+        wake = w;
+        w.addEventListener('release', () => { if (wake === w) { wake = null; showWakeHint(); } });
+      } catch (e) {}
+      wakeBusy = false;
+      if (wake && state !== 'live' && state !== 'reconnecting') return keepAwake();  // stopped meanwhile
+    }
+    showWakeHint();
+  }
+  function showWakeHint(){ $('wakehint').hidden = !!wake || !(state === 'live' || state === 'reconnecting'); }
+
+  /* --- Chart --- */
+  let rangeMin = 5;
+  function drawCharts(){
+    const enough = rows.length > 1;
+    $('nochart').hidden = enough; $('charts').hidden = !enough;
+    if (!enough) return;
+    const newest = rows[rows.length-1], end = newest.t, old = isStale(), oldText = old ? ' (purano)' : '';
+    setText($('cvlabel'), 'Voltage: ' + newest.v.toFixed(2) + ' V' + oldText);
+    setText($('calabel'), 'Current: ' + signed(newest.a, 2) + ' A' + oldText + ', + mane charge');
+    for (const id of ['cv', 'ca']) $(id).setAttribute('aria-label', $(id + 'label').textContent + '. Chart.');
+    const start = Math.min(end - 60000, rangeMin ? Math.max(rows[0].t, end - rangeMin * 60000) : rows[0].t);
+    const seen = rows.filter(r => r.t >= start);
+    drawOne($('cv'), seen.map(r => ({t:r.t, y:r.v})), start, newest, old ? '--dim' : '--ok', LIMITS.minSpanV, false);
+    drawOne($('ca'), seen.map(r => ({t:r.t, y:r.a})), start, newest, old ? '--dim' : '--line2', LIMITS.minSpanA, true);
+  }
+  function drawOne(cv, pts, start, newest, colour, minSpan, zero){
+    const end = newest.t, w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (!w) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+    const col = n => css.getPropertyValue(n).trim();
+    g.scale(dpr, dpr);
+    let lo = zero ? 0 : Infinity, hi = zero ? 0 : -Infinity;
+    for (const p of pts) { if (p.y < lo) lo = p.y; if (p.y > hi) hi = p.y; }
+    if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
+    const L = 46, R = w - 6, top = 10, bot = h - 20;
+    const X = t => L + (t - start) / (end - start) * (R - L), Y = y => bot - (y - lo) / (hi - lo) * (bot - top);
+    const hline = (y, c) => { g.strokeStyle = c; g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); };
+    g.font = '12px system-ui,sans-serif'; g.fillStyle = col('--dim'); g.lineWidth = 1;
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const y of [lo, (lo + hi) / 2, hi]) { hline(Y(y), col('--rule')); g.fillText(y.toFixed(1), L - 6, Y(y)); }
+    if (zero) hline(Y(0), col('--dim'));
+    g.textBaseline = 'alphabetic';
+    g.textAlign = 'left'; g.fillText(clock(newest.wall - (end - start)), L, h - 4);
+    g.textAlign = 'right'; g.fillText(clock(newest.wall), R, h - 4);
+    g.strokeStyle = g.fillStyle = col(colour); g.lineWidth = 2; g.lineJoin = 'round';
+    for (const s of segments(pts)) {
+      const line = downsample(s, X(s[s.length-1].t) - X(s[0].t));
+      if (line.length === 1) { g.fillRect(X(line[0].t) - 1, Y(line[0].y) - 1, 2, 2); continue; }
+      g.beginPath();
+      line.forEach((p, i) => i ? g.lineTo(X(p.t), Y(p.y)) : g.moveTo(X(p.t), Y(p.y)));
+      g.stroke();
+    }
+  }
+
+  /* --- CSV and copy --- */
+  function fileName(){
+    const d = new Date();
+    return (state === 'demo' ? 'demo-' : '') + 'bms-' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) +
+      '-' + two(d.getHours()) + two(d.getMinutes()) + '.csv';
+  }
+  const say = t => setText($('toolmsg'), t);
+  async function copyText(text){
+    $('copybox').hidden = true;
+    try { await navigator.clipboard.writeText(text); say('Copy hoyeche.'); return true; } catch (e) {}
+    const box = $('copybox');
+    box.hidden = false; box.value = text; box.focus(); box.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    if (ok) box.hidden = true;
+    say(ok ? 'Copy hoyeche.' : 'Nicher box theke nije copy koro.');
+    return ok;
+  }
+
+  /* --- Buttons --- */
+  // The second tap of a double tap would hit a button that just changed its meaning.
+  const tooSoon = () => now() - changedAt < LIMITS.tapMs;
+  $('go').onclick = () => tooSoon() ? null : isBusy() ? stop() : connect();
+  $('demo').onclick = () => tooSoon() ? null : state === 'demo' ? stopDemo() : startDemo();
+  $('reset').onclick = () => { counter = newCounter(); hadGap = false; showCounter(); };
+  $('sound').onclick = () => {
+    const running = audio && audio.state === 'running';
+    soundOn = soundOn && running ? false : true;
+    save('bms-sound', soundOn ? 'on' : 'off');
+    if (soundOn) unlockAudio().then(() => beep(880, 100, 1));
+    showSound();
+  };
+  $('csv').onclick = () => {
+    if (!rows.length) return say('Ekhono data nai.');
+    const url = URL.createObjectURL(new Blob([toCsv(rows)], {type:'text/csv'})), a = document.createElement('a');
+    a.href = url; a.download = fileName();
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    unsaved = false;
+    say('CSV: ' + a.download + '. File na pele CSV copy chapo.');
+  };
+  $('csvcopy').onclick = async () => {
+    if (!rows.length) return say('Ekhono data nai.');
+    const n = rows[rows.length-1];
+    if (await copyText(toCsv(rows)) && rows[rows.length-1] === n) unsaved = false;
+  };
+  $('logbox').ontoggle = showLog;
+  $('logcopy').onclick = () => copyText(logRows.join('\n'));
+  $('logclear').onclick = () => { logRows = []; showLog(); };
+
+  const rangeButtons = [...$('ranges').children];
+  const setRange = m => {
+    rangeMin = m;
+    rangeButtons.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.min === m)));
+    drawCharts();
+  };
+  rangeButtons.forEach(b => b.onclick = () => setRange(+b.dataset.min));
+
+  const THEMES = {auto:'Auto', light:'Light', dark:'Dark'};
+  function setTheme(t){
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.dataset.theme = t;
+    $('theme').textContent = 'Theme: ' + THEMES[t];
+    save('bms-theme', t);
+    drawCharts();
+  }
+  let theme = load('bms-theme');
+  if (!Object.keys(THEMES).includes(theme)) theme = 'auto';
+  $('theme').onclick = () => { theme = {auto:'light', light:'dark', dark:'auto'}[theme]; setTheme(theme); };
+
+  /* --- Start --- */
+  clearData();
+  setTheme(theme); setRange(5); showSound(); render(); goIdle();
+  if (!hasBt()) for (const ms of [500, 1500, 4000]) setTimeout(() => { if (state === 'idle' && hasBt()) goIdle(); }, ms);
+  setInterval(showAge, 1000);
+  window.addEventListener('resize', drawCharts);
+  const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  if (dark.addEventListener) dark.addEventListener('change', drawCharts);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    keepAwake(); showAge();
+    if (audio && soundOn) unlockAudio();
+  });
+  window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+}
+</script>
+</body>
+</html>
