@@ -68,6 +68,12 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 .old b,.old .val,.old .tag,.old #counts{color:var(--dim)!important}
 .old .bar div{background:var(--dim)!important}
 canvas{display:block;width:100%;height:140px}
+#cc{height:180px;margin-top:8px}
+.pick{display:flex;align-items:center;gap:8px;flex:1 1 auto;font-weight:600}
+select,input{min-height:44px;padding:8px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;min-width:0}
+select{flex:1}
+select:focus-visible,input:focus-visible{outline:3px solid var(--line2);outline-offset:1px}
+.limits{display:grid;grid-template-columns:1fr 96px;gap:8px 12px;align-items:center;margin:12px 0}
 #ranges{margin-bottom:8px}
 #log,#copybox{width:100%;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
 #copybox{height:120px}
@@ -120,6 +126,11 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
       </div>
     </section>
   </div>
+  <section class="card" id="cellhist"><h2>Cell history</h2>
+    <div class="row"><label class="pick">Cell <select id="cellpick"></select></label><button id="cellmode">Gor theke (mV)</button></div>
+    <p id="cellinfo" class="small">Cell data joma hocche...</p>
+    <canvas id="cc" role="img" aria-label="Cell history chart" hidden></canvas>
+  </section>
   <section class="card"><h2>Hishab (Ah / Wh)</h2>
     <div id="counts"></div>
     <p id="gapnote" class="small" hidden>Majhe data chilo na, tai hishab kom hote pare.</p>
@@ -135,6 +146,16 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
   <textarea id="copybox" readonly hidden aria-label="Copy korar text"></textarea>
 </section>
 <button id="night" hidden aria-label="Kalo screen bondho koro"><span id="nightval"></span><small>Tap korle screen firbe</small></button>
+<details class="card" id="ubox"><summary>Amar alert</summary>
+  <p class="small">Khali rakhle off. Page shudhu sound ar lekha dey, charger ba load bondho korte pare na.</p>
+  <div class="limits">
+    <label for="ucell">Charge: cell voltage (3.30-3.65 V)</label><input id="ucell" inputmode="decimal" autocomplete="off" placeholder="off">
+    <label for="usoc">Charge: BMS % (10-100)</label><input id="usoc" inputmode="decimal" autocomplete="off" placeholder="off">
+    <label for="uamp">Load: amp (1-500 A)</label><input id="uamp" inputmode="decimal" autocomplete="off" placeholder="off">
+  </div>
+  <div class="row"><button id="usave">Save</button></div>
+  <p id="umsg" class="small" role="status"></p>
+</details>
 <details class="card" id="almbox"><summary>Alarm history</summary><div id="almlist" class="small"></div></details>
 <details class="card" id="logbox"><summary>Raw log (debug)</summary>
   <pre id="log"></pre>
@@ -157,7 +178,7 @@ const LIMITS = Object.freeze({
   hot:45, hotClear:43, cold:0, coldClear:1, tempMin:-40, tempMax:120, samples:2,
   modeAmp:0.2, restAmp:0.5, restMs:300000, gapMs:10000, socSlack:15,
   etaAmp:0.5, etaWindowMs:60000, etaMinMs:30000, etaMaxH:48,
-  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60, sendMs:5000, lateMs:2500, cellMaxMs:4000, gapFillMs:1800000, maxAlarmLog:50,
+  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60, sendMs:5000, lateMs:2500, cellMaxMs:4000, gapFillMs:1800000, maxAlarmLog:50, cellDrawMs:3000, cellPoints:240, slackMv:20,
   maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
   barLo:2500, barHi:3650, minSpanV:1, minSpanA:2,
 });
@@ -269,14 +290,16 @@ function evalAlarms(sample, prevState){
   const prev = prevState || {}, state = {}, active = [];
   // want: true = trigger, false = clear, null = between the two levels,
   // undefined = data missing, so nothing changes (missing data must never clear an alarm).
-  const step = (id, level, want, text, need = LIMITS.samples, needOff = need) => {
+  // calm = text while the alarm is still on but the value is back inside the limit.
+  const step = (id, level, want, text, need = LIMITS.samples, needOff = need, calm = '') => {
     const a = Object.assign({on:false, hits:0, text:''}, prev[id]);
     if (want !== undefined) {
       // To trigger, a reading between the levels keeps the count (3.700, 3.650, 3.700 is an alarm).
       // To clear, it starts the count again.
       if (want === a.on || (want === null && a.on)) a.hits = 0;
       else if (want !== null && ++a.hits >= (want ? need : needOff)) { a.on = want; a.hits = 0; }
-      if (a.on) a.text = text;
+      if (a.on && want === true) a.text = text;
+      else if (a.on && calm) a.text = calm;
     }
     state[id] = a;
     if (a.on) active.push({id, level, text:a.text});
@@ -292,24 +315,62 @@ function evalAlarms(sample, prevState){
   const top = Math.max(...known), low = Math.min(...known), charging = basic && mode(sample.amp) === 'chg';
 
   step('cellhi', 'red', c ? pick(max > L.cellHi, max <= L.cellHiClear) : undefined,
-    c && 'Cell ' + (c.indexOf(max) + 1) + ' ' + volts(max) + 'V: 3.65V par. Charger khulo.');
+    c && 'Cell ' + (c.indexOf(max) + 1) + ' ' + volts(max) + 'V: 3.65V par. Charger khulo.', L.samples, L.samples,
+    'Cell ekhon ' + volts(max) + 'V, age 3.65V par korechilo. Charger khulo.');
   step('packhi', 'red', basic && n ? pick(pack > n * L.cellHi, pack <= n * L.cellHiClear) : undefined,
-    basic && 'Pack ' + sample.volt.toFixed(2) + 'V: beshi. Charger khulo.');
+    basic && 'Pack ' + sample.volt.toFixed(2) + 'V: beshi. Charger khulo.', L.samples, L.samples,
+    basic && 'Pack ekhon ' + sample.volt.toFixed(2) + 'V, age beshi chilo. Charger khulo.');
   step('celllo', 'red', c ? pick(min < L.cellLo, min >= L.cellLoClear) : undefined,
-    c && 'Cell ' + (c.indexOf(min) + 1) + ' ' + volts(min) + 'V: khub kom. Load bondho koro.');
+    c && 'Cell ' + (c.indexOf(min) + 1) + ' ' + volts(min) + 'V: khub kom. Load bondho koro.', L.samples, L.samples,
+    'Cell ekhon ' + volts(min) + 'V, age khub kom chilo. Load bondho rakho.');
   step('packlo', 'red', basic && n ? pick(pack < n * L.cellLo, pack >= n * L.cellLoClear) : undefined,
-    basic && 'Pack ' + sample.volt.toFixed(2) + 'V: khub kom. Load bondho koro.');
+    basic && 'Pack ' + sample.volt.toFixed(2) + 'V: khub kom. Load bondho koro.', L.samples, L.samples,
+    basic && 'Pack ekhon ' + sample.volt.toFixed(2) + 'V, age khub kom chilo. Load bondho rakho.');
   // A sensor that stops working is missing data: it may not clear a hot/cold alarm.
   step('hot', 'red', top > L.hot ? true : broken || !known.length ? undefined : pick(false, top <= L.hotClear),
-    'Temp ' + top.toFixed(1) + '°C: beshi gorom.');
+    'Temp ' + top.toFixed(1) + '°C: beshi gorom.', L.samples, L.samples, 'Temp ekhon ' + top.toFixed(1) + '°C, age 45°C par korechilo.');
   step('cold', 'red', !basic ? undefined : !charging ? false : low < L.cold ? true : broken || !known.length ? undefined : pick(false, low >= L.coldClear),
     '0°C-er niche charge hocche. Charger khulo.');
   step('prot', 'red', basic ? sample.prot !== 0 : undefined, 'BMS protection: ' + protWords(sample.prot).join(', '), 1);
   step('diff', 'warn', c ? pick(max - min > L.diff, max - min <= L.diffClear) : undefined,
-    'Cell difference ' + volts(max - min) + 'V: 0.1V-er beshi.');
+    'Cell difference ' + volts(max - min) + 'V: 0.1V-er beshi.', L.samples, L.samples, 'Cell difference ekhon ' + volts(max - min) + 'V, age 0.1V par korechilo.');
   step('tempbad', 'warn', basic && temps.length ? broken : undefined, 'Sensor noshto ba khub gorom, haat na diye check koro.');
   step('nocells', 'warn', c === undefined ? undefined : c === null, 'Cell data asche na, cell alarm kaj korche na.', L.samples, 1);
+  // The user's own limits (empty = off). They come after the fixed alarms and can never switch those off.
+  const u = sample.user || {}, isChg = sample.amp !== undefined && mode(sample.amp) === 'chg';
+  step('ucell', 'warn', !u.cell ? false : c ? isChg && max >= u.cell ? true : pick(false, !isChg || max < u.cell - 30) : undefined,
+    'Tomar limit: cell ' + volts(max) + 'V hoyeche. Charger khulte paro.');
+  step('usoc', 'warn', !u.soc ? false : basic ? isChg && sample.soc >= u.soc : undefined,
+    'Tomar limit: BMS % ' + sample.soc + '. Charger khulte paro. (BMS % bhul hote pare)');
+  step('uload', 'warn', !u.amp ? false : basic ? pick(sample.amp <= -u.amp, sample.amp > -u.amp * 0.9) : undefined,
+    basic && 'Tomar limit: load ' + Math.abs(sample.amp).toFixed(1) + 'A. Load komao.', L.samples, L.samples,
+    basic && 'Load ekhon ' + Math.abs(sample.amp).toFixed(1) + 'A, age tomar limit par korechilo.');
   return {active, state};
+}
+// Reads a typed limit. '' = off (null), wrong = NaN. Bangla digits and a comma are fine.
+function readLimit(text, min, max){
+  const t = String(text).trim().replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(',', '.');
+  if (!t) return null;
+  const v = /^\d+(\.\d+)?$/.test(t) ? +t : NaN;
+  return v >= min && v <= max ? v : NaN;
+}
+// How far each cell is from the average of its own sample, in mV, averaged over rows. null = no cells.
+function cellOffsets(rows){
+  let n = 0, sum = null;
+  for (const r of rows) {
+    const c = r.cells;
+    if (!c || sum && sum.length !== c.length) continue;
+    if (!sum) sum = c.map(() => 0);
+    const avg = c.reduce((x, y) => x + y, 0) / c.length;
+    for (let i = 0; i < c.length; i++) sum[i] += c[i] - avg;
+    n++;
+  }
+  return n ? {n, off:sum.map(x => x / n)} : null;
+}
+// Parts of the cell chart: rows with cells, cut at gaps, thinned to about max rows in total.
+function cellParts(rows, max){
+  const good = rows.filter(r => r.cells), every = Math.max(1, Math.ceil(good.length / max));
+  return segments(good).map(s => s.filter((r, i) => i % every === 0 || i === s.length - 1));
 }
 
 // since = when the battery came to rest (null = not at rest).
@@ -478,6 +539,7 @@ if (typeof document !== 'undefined') {
   // rows[].t is steady time, rows[].wall is the clock time for the chart and CSV.
   // last = newest reply 03. shown = newest good cells {cells, t}; cellsLost = the reply after them failed.
   let rows, last, shown, cellsLost, counter, hadGap, alarms, alarmState, rest, trust, unsaved, lossBeeped, goodSince, gaps, alarmLog;
+  let user = {};        // the user's own limits: {cell mV, soc, amp}
 
   function clearData(){
     rows = []; last = shown = null; cellsLost = false; counter = newCounter(); hadGap = false;
@@ -781,7 +843,7 @@ if (typeof document !== 'undefined') {
   function stopDemo(){
     gen++;
     clearInterval(demoTimer);
-    clearData(); dataId = null;                  // fake numbers must not stay without the banner
+    clearData(); dataId = null; drawCells(true); // fake numbers must not stay without the banner
     setText($('devname'), '');
     goIdle();
     render(); drawCharts();
@@ -806,7 +868,7 @@ if (typeof document !== 'undefined') {
     if (t - goodSince >= LIMITS.goodMs) lossBeeped = false;
     last = {basic, t};
     rest = restStep(rest, basic.amp, t);
-    judge(basic);
+    judge(Object.assign({user}, basic));
     render(); drawCharts(); showAge();
   }
   // Returns true for good cells. Bad or missing cells leave the last good ones on screen, marked as old.
@@ -820,12 +882,12 @@ if (typeof document !== 'undefined') {
       const check = socCheck(basic.soc, avg, mode(basic.amp), rest.since === null ? 0 : t - rest.since);
       trust = trustStep(trust, Object.assign(check, {avg, soc:basic.soc}));
     }
-    judge({cells, count:basic.count});
-    render(); showAge();
+    judge({cells, count:basic.count, amp:basic.amp, user});
+    render(); showAge(); drawCells();
     return !!cells;
   }
   function showAlarmLog(){
-    showList($('almlist'), alarmLog.length ? [...alarmLog].reverse().map(e => e.from + ' - ' + (e.to || 'ekhono cholche') + ': ' + e.text) : ['Ekhono kono alarm hoy nai.']);
+    showList($('almlist'), alarmLog.length ? [...alarmLog].reverse().map(e => e.from + ' - ' + (e.to || (isStale() ? '? (data bondho)' : 'ekhono cholche')) + ': ' + e.text) : ['Ekhono kono alarm hoy nai.']);
   }
   function judge(sample){
     const before = new Set(alarms.map(a => a.id)), r = evalAlarms(sample, alarmState);
@@ -835,7 +897,7 @@ if (typeof document !== 'undefined') {
     let changed = false;
     for (const a of alarms) if (!before.has(a.id)) { alarmLog.push({id:a.id, text:a.text, from:at, to:''}); changed = true; }
     for (const e of alarmLog) if (!e.to && !active.has(e.id)) { e.to = at; changed = true; }
-    if (alarmLog.length > LIMITS.maxAlarmLog) alarmLog.shift();
+    while (alarmLog.length > LIMITS.maxAlarmLog) alarmLog.shift();
     if (changed) showAlarmLog();
   }
 
@@ -956,7 +1018,7 @@ if (typeof document !== 'undefined') {
     $('values').className = old ? 'old' : '';
     $('stale').hidden = !old;
     if (old) setText($('stale'), 'Purano data: ' + ageText(now() - last.t) + ' age');
-    if (old !== wasOld) { wasOld = old; drawCharts(); }
+    if (old !== wasOld) { wasOld = old; drawCharts(); drawCells(true); showAlarmLog(); }
     if (old && state === 'live') lossBeep();
 
     showRate();
@@ -971,6 +1033,8 @@ if (typeof document !== 'undefined') {
     $('more').hidden = $('alert').scrollHeight <= $('alert').clientHeight + 1;
     setText($('more'), 'Mot ' + $('alert').children.length + ' ta alarm. Box-er bhitor scroll koro.');
     showList($('warns'), alarms.filter(a => a.level === 'warn').map(text));
+    const mine = alarms.some(a => ['ucell','usoc','uload'].includes(a.id));
+    if (!old && mine && !alarms.some(a => a.level === 'red') && now() - lastMine >= LIMITS.beepMs && beep(600, 150, 2)) lastMine = now();
     if (!old && alarms.some(a => a.level === 'red') && now() - lastRed >= LIMITS.beepMs && beep(880, 150, 3))
       lastRed = now();
   }
@@ -985,7 +1049,7 @@ if (typeof document !== 'undefined') {
   }
 
   /* --- Sound --- */
-  let audio = null, soundOn = load('bms-sound') !== 'off', lastRed = -Infinity;
+  let audio = null, soundOn = load('bms-sound') !== 'off', lastRed = -Infinity, lastMine = -Infinity;
   function showSound(){
     setText($('sound'), !soundOn ? 'Sound OFF' : audio && audio.state === 'running' ? 'Sound ON' : 'Sound chalu koro');
   }
@@ -1093,6 +1157,78 @@ if (typeof document !== 'undefined') {
     drawOne($('cv'), seen.map(r => ({t:r.t, y:r.v})), start, newest, old ? '--dim' : '--ok', LIMITS.minSpanV, false);
     drawOne($('ca'), seen.map(r => ({t:r.t, y:r.a})), start, newest, old ? '--dim' : '--line2', LIMITS.minSpanA, true);
   }
+  /* --- Cell history: every cell in grey, the chosen one in colour --- */
+  let cellAt = -Infinity, cellMv = true;                     // cellMv: distance from the average, else volts
+  $('cellpick').onchange = () => drawCells(true);
+  $('cellmode').onclick = () => { cellMv = !cellMv; setText($('cellmode'), cellMv ? 'Gor theke (mV)' : 'Voltage (V)'); drawCells(true); };
+  function drawCells(force){
+    if (!force && now() - cellAt < LIMITS.cellDrawMs) return;   // 24 lines: not needed every second
+    cellAt = now();
+    const newest = rows[rows.length-1];
+    const start = newest && Math.min(newest.t - 60000, rangeMin ? newest.t - rangeMin * 60000 : rows[0].t);
+    const seen = newest ? rows.filter(r => r.t >= start) : [], stats = cellOffsets(seen);
+    $('cc').hidden = !stats;
+    const pick = $('cellpick'), n = stats ? stats.off.length : 0;
+    if (pick.options.length !== n + 1) {
+      fill(pick, ['Auto (shobcheye alada)', ...Array.from({length:n}, (_, i) => '#' + (i + 1))].map((t, i) => {
+        const o = document.createElement('option'); o.value = i; o.textContent = t; return o; }));
+      pick.value = 0;
+    }
+    if (!stats) return setText($('cellinfo'), 'Cell data joma hocche...');
+    const far = stats.off.reduce((b, x, i) => Math.abs(x) > Math.abs(stats.off[b]) ? i : b, 0);
+    const k = +pick.value ? +pick.value - 1 : far, off = stats.off[k], old = isStale() || cellsAreOld();
+    setText($('cellinfo'), (old ? '(purano) ' : '') + 'Cell #' + (k + 1) + ': gor theke ' + signed(off, 1) + ' mV. ' +
+      (Math.abs(off) <= LIMITS.slackMv ? 'Choto parthokko, normal.' : 'Beshi parthokko, nojor rakho.') +
+      ' Shobcheye alada #' + (far + 1) + ' (' + signed(stats.off[far], 1) + ' mV).');
+    const cv = $('cc'), w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (!w) return;
+    cv.setAttribute('aria-label', $('cellinfo').textContent + ' Chart.');
+    const parts = cellParts(seen, LIMITS.cellPoints).map(s => s.filter(r => r.cells.length === n)
+      .map(r => { const a = cellMv ? r.cells.reduce((x, y) => x + y, 0) / n : 0; return {t:r.t, y:r.cells.map(c => c - a)}; }));
+    let lo = Infinity, hi = -Infinity;
+    for (const s of parts) for (const q of s) for (const y of q.y) { if (y < lo) lo = y; if (y > hi) hi = y; }
+    if (hi - lo < 10) { const m = (hi + lo) / 2; lo = m - 5; hi = m + 5; }
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), col = v => css.getPropertyValue(v).trim();
+    g.scale(dpr, dpr);
+    const L = 50, R = w - 6, top = 10, bot = h - 20, end = newest.t;
+    const X = t => L + (t - start) / (end - start) * (R - L), Y = y => bot - (y - lo) / (hi - lo) * (bot - top);
+    g.font = '12px system-ui,sans-serif'; g.fillStyle = col('--dim'); g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const y of [lo, (lo + hi) / 2, hi]) {
+      g.strokeStyle = col('--rule'); g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(R, Y(y)); g.stroke();
+      g.fillText(cellMv ? signed(y, 1) : volts(y), L - 6, Y(y));
+    }
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(clock(newest.wall - (end - start)), L, h - 4);
+    g.textAlign = 'right'; g.fillText(clock(newest.wall), R, h - 4);
+    const line = i => { for (const s of parts) {
+      if (s.length === 1) { g.fillRect(X(s[0].t) - 1, Y(s[0].y[i]) - 1, 2, 2); continue; }
+      g.beginPath(); s.forEach((q, j) => j ? g.lineTo(X(q.t), Y(q.y[i])) : g.moveTo(X(q.t), Y(q.y[i]))); g.stroke(); } };
+    g.lineJoin = 'round'; g.globalAlpha = .35; g.strokeStyle = g.fillStyle = col('--dim');
+    for (let i = 0; i < n; i++) if (i !== k) line(i);
+    g.globalAlpha = 1; g.lineWidth = 2.5; g.strokeStyle = g.fillStyle = col(old ? '--dim' : '--line2'); line(k);
+  }
+
+  /* --- The user's own limits, kept in this browser --- */
+  const U = {cell:['ucell', 3.3, 3.65, 'Cell voltage'], soc:['usoc', 10, 100, 'BMS %'], amp:['uamp', 1, 500, 'Load amp']};
+  function setUser(show){
+    const next = {}, bad = [];
+    for (const k in U) {
+      const v = readLimit($(U[k][0]).value, U[k][1], U[k][2]);
+      if (Number.isNaN(v)) bad.push(U[k][3] + ' ' + U[k][1] + '-' + U[k][2]); else if (v !== null) next[k] = k === 'cell' ? Math.round(v * 1000) : v;
+    }
+    if (bad.length) return setText($('umsg'), 'Save hoy nai. Thik limit dao: ' + bad.join(', ') + '.');
+    user = next;
+    const on = Object.keys(next).length;
+    setText($('ubox').querySelector('summary'), 'Amar alert' + (on ? ' (' + on + ' ta on)' : ''));
+    if (!show) return;
+    save('bms-user', JSON.stringify(Object.fromEntries(Object.keys(U).map(k => [k, $(U[k][0]).value.trim()]))));
+    setText($('umsg'), on ? 'Save hoyeche. Sound ON rakho, page khola rakho.' : 'Shob alert off.');
+  }
+  $('usave').onclick = () => { unlockAudio(); setUser(true); };
+  function loadUser(){
+    try { const v = JSON.parse(load('bms-user') || '{}'); for (const k in U) $(U[k][0]).value = typeof v[k] === 'string' ? v[k] : ''; } catch (e) {}
+    setUser(false);
+  }
   function drawOne(cv, pts, start, newest, colour, minSpan, zero){
     const end = newest.t, w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
     if (!w) return;
@@ -1178,6 +1314,7 @@ if (typeof document !== 'undefined') {
     rangeMin = m;
     rangeButtons.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.min === m)));
     drawCharts();
+    drawCells(true);
   };
   rangeButtons.forEach(b => b.onclick = () => setRange(+b.dataset.min));
 
@@ -1195,12 +1332,12 @@ if (typeof document !== 'undefined') {
 
   /* --- Start --- */
   clearData();
-  setTheme(theme); setRange(5); showSound(); render(); goIdle();
+  loadUser(); setTheme(theme); setRange(5); showSound(); render(); goIdle();
   if (!hasBt()) for (const ms of [500, 1500, 4000]) setTimeout(() => { if (state === 'idle' && hasBt()) goIdle(); }, ms);
   readSetup();
   window.addEventListener('hashchange', readSetup);
   setInterval(() => { showAge(); showNight(); sendToServer(); }, 1000);
-  window.addEventListener('resize', drawCharts);
+  window.addEventListener('resize', () => { drawCharts(); drawCells(true); });
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   if (dark.addEventListener) dark.addEventListener('change', drawCharts);
   document.addEventListener('visibilitychange', () => {
