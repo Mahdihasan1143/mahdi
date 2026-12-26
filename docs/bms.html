@@ -89,6 +89,7 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
   <button id="theme">Theme: Auto</button>
 </header>
 <p id="status" role="status"><span id="dot"></span><b id="word"></b> <span id="msg">Ei page file preview-te kaj kore na. iPhone: Bluefy app-e https link kholo. Laptop: Chrome-e kholo.</span></p>
+<p id="rate" class="small" hidden></p>
 <!-- The text above and "disabled" stay only when the script does not run. -->
 <div class="row main"><button id="go" disabled>Connect</button><button id="demo" disabled>Demo dekho</button></div>
 <div id="stick">
@@ -148,8 +149,8 @@ const LIMITS = Object.freeze({
   hot:45, hotClear:43, cold:0, coldClear:1, tempMin:-40, tempMax:120, samples:2,
   modeAmp:0.2, restAmp:0.5, restMs:300000, gapMs:10000, socSlack:15,
   etaAmp:0.5, etaWindowMs:60000, etaMinMs:30000, etaMaxH:48,
-  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:150, pollMs:1700,
-  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, maxRows:20000, maxLog:200, maxBuffer:600, beepMs:5000,
+  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60,
+  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
   barLo:2500, barHi:3650, minSpanV:1, minSpanA:2,
 });
 
@@ -572,7 +573,7 @@ if (typeof document !== 'undefined') {
           log('TX', hex(bytes));
           Promise.resolve(quick ? l.tx.writeValueWithoutResponse(bytes) : l.tx.writeValue(bytes)).catch(fail);
         });
-      } catch (e) { problem = toErr(e); if (!(e && e.message)) log('--', 'connect: ' + describe(e)); }
+      } catch (e) { problem = toErr(e); }
       finally { clearTimeout(timer); l.waiting = null; }
       await l.pause(LIMITS.askGapMs);
     }
@@ -636,6 +637,7 @@ if (typeof document !== 'undefined') {
     let misses = 0, named = false;
     const stillLinked = () => { if (l.dead) throw err('Connection gese'); };
     for (;;) {
+      const began = now();
       const d3 = await read(l, 3);
       if (my !== gen) return;
       stillLinked();
@@ -659,7 +661,8 @@ if (typeof document !== 'undefined') {
         }
       } else if (++misses >= LIMITS.maxMisses) throw err('BMS uttor dey nai');
       stillLinked();
-      await l.pause(LIMITS.pollMs);
+      // One round starts every second. A slow reply makes the pause shorter, never the questions overlap.
+      await l.pause(Math.max(LIMITS.minPauseMs, LIMITS.pollMs - (now() - began)));
       if (my !== gen) return;
       stillLinked();
     }
@@ -861,7 +864,9 @@ if (typeof document !== 'undefined') {
       set('watt', Math.round(b.volt * b.amp) + ' W');
       set('soc', b.soc + ' %');
       set('cap', b.left.toFixed(1) + ' / ' + b.full.toFixed(1) + ' Ah');
-      set('temp', b.temps.length ? b.temps.map(t => t === null ? 'sensor?' : t.toFixed(1) + '°C').join(' / ') : '-');
+      // With 3 sensors JBD sends the MOS first; checked against the JBD app on a DB24S BMS.
+      const names = b.temps.length === 3 ? ['MOS ', 'T1 ', 'T2 '] : [];
+      set('temp', b.temps.length ? b.temps.map((t, i) => (names[i] || '') + (t === null ? 'sensor?' : t.toFixed(1) + '°C')).join(' / ') : '-');
       set('chg', b.chg ? 'ON' : 'OFF');
       set('dsg', b.dsg ? 'ON' : 'OFF');
       set('cyc', String(b.cycles));
@@ -890,7 +895,16 @@ if (typeof document !== 'undefined') {
     $('socnote').hidden = !bad;
     if (bad) setText($('socnote'), 'BMS dekhay ' + bad.soc + '%, kintu rest voltage ' + volts(bad.avg) +
       'V/cell onujayi andaj ' + bad.lo + '-' + bad.hi + '%. BMS % thik na-o hote pare. Eta motamuti hishab.');
-    showCounter();
+    showCounter(); showRate();
+  }
+  // Time of the last reading and the real speed, measured over the last 10 readings.
+  function showRate(){
+    const fresh = state === 'live' && last && !isStale();
+    $('rate').hidden = !fresh;
+    if (!fresh) return;
+    const few = rows.slice(-10), first = few[0], end = few[few.length-1];
+    const every = few.length > 1 ? (end.t - first.t) / (few.length - 1) / 1000 : 0;
+    setText($('rate'), 'Last data ' + clock(new Date(end.wall)) + (every && every < 10 ? ' (protti ' + every.toFixed(1) + ' sec-e)' : ''));
   }
   function showCounter(){
     setText($('counts'), 'Ei session: +' + counter.inAh.toFixed(2) + ' Ah / -' + counter.outAh.toFixed(2) + ' Ah, +' +
@@ -911,6 +925,7 @@ if (typeof document !== 'undefined') {
     if (old !== wasOld) { wasOld = old; drawCharts(); }
     if (old && state === 'live') lossBeep();
 
+    showRate();
     const cellsOld = !!shown && cellsLost;
     for (const el of [$('cellcard'), T.diff.box, T.max.box, T.min.box]) el.classList.toggle('old', cellsOld);
     $('nocells').hidden = !!shown && !cellsOld;
