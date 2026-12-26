@@ -27,6 +27,10 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 .main>button{flex:1 1 0}
 .card{background:var(--card);border-radius:10px;padding:12px;margin:12px 0}
 .small{color:var(--dim);font-size:14px;margin:8px 0 0}
+/* Black page: the phone stays unlocked, so data keeps coming, but the screen uses little power. */
+#night{position:fixed;inset:0;z-index:9;width:100%;height:100%;border:0;border-radius:0;background:#000;color:#8a8a8a;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#night[hidden]{display:none}
+#night small{font-size:14px}
 /* Stays at the top while scrolling: demo banner, old-data badge, red alarms. Its height is limited, so it cannot cover a phone. */
 #stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;margin:6px 0 12px;padding-top:6px;background:var(--bg)}
 #stick>*{margin:0 0 6px}
@@ -123,11 +127,13 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
   </section>
 </div>
 <section class="card">
-  <div class="row"><button id="sound">Sound ON</button><button id="csv">CSV download</button><button id="csvcopy">CSV copy</button></div>
-  <p class="small">Tab lukano ba phone lock thakle alarm na-o bajte pare.</p>
+  <div class="row"><button id="sound">Sound ON</button><button id="csv">CSV download</button><button id="csvcopy">CSV copy</button><button id="dark">Kalo screen</button></div>
+  <p class="small">Phone lock ba onno app-e gele data ar alarm bondho hoye jay. Lock na kore <b>Kalo screen</b> chapo.</p>
+  <div id="srv" hidden><p id="srvmsg" class="small" role="status"></p><button id="srvoff">Server bondho koro</button></div>
   <p id="toolmsg" class="small" role="status"></p>
   <textarea id="copybox" readonly hidden aria-label="Copy korar text"></textarea>
 </section>
+<button id="night" hidden aria-label="Kalo screen bondho koro"><span id="nightval"></span><small>Tap korle screen firbe</small></button>
 <details class="card" id="logbox"><summary>Raw log (debug)</summary>
   <pre id="log"></pre>
   <div class="row"><button id="logcopy">Copy</button><button id="logclear">Clear</button></div>
@@ -149,7 +155,7 @@ const LIMITS = Object.freeze({
   hot:45, hotClear:43, cold:0, coldClear:1, tempMin:-40, tempMax:120, samples:2,
   modeAmp:0.2, restAmp:0.5, restMs:300000, gapMs:10000, socSlack:15,
   etaAmp:0.5, etaWindowMs:60000, etaMinMs:30000, etaMaxH:48,
-  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60,
+  staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60, sendMs:5000,
   maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
   barLo:2500, barHi:3650, minSpanV:1, minSpanA:2,
 });
@@ -998,6 +1004,52 @@ if (typeof document !== 'undefined') {
   }
   function showWakeHint(){ $('wakehint').hidden = !!wake || !(state === 'live' || state === 'reconnecting'); }
 
+  /* --- Black screen: closes by itself when something is wrong --- */
+  $('dark').onclick = () => { unlockAudio(); $('night').hidden = false; showNight(); keepAwake(); };
+  $('night').onclick = () => { $('night').hidden = true; };
+  function showNight(){
+    if ($('night').hidden) return;
+    if (state !== 'demo' && (state !== 'live' || isStale()) || alarms.length) { $('night').hidden = true; return; }
+    const b = last && last.basic;
+    setText($('nightval'), b ? (state === 'demo' ? 'DEMO ' : '') + b.volt.toFixed(2) + ' V   ' + signed(b.amp, 2) + ' A' : '-');
+  }
+
+  /* --- Own server (optional): sends a copy of the reading every 5 s. Off until a setup link is opened:
+     bms.html#server=https://app.ifadasolar.com/bms/push.php&key=...   The key stays in this browser only. --- */
+  const okServer = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)ifadasolar\.com$/.test(x.hostname); } catch (e) { return false; } };
+  let server = null, sentAt = 0, sending = false;
+  function setServer(v){
+    server = v && okServer(v.url) && v.key ? v : null;
+    save('bms-server', server ? JSON.stringify(server) : '');
+    $('srv').hidden = !server;
+    setText($('srvmsg'), server ? 'Server on. Connect hole data jabe: ' + new URL(server.url).hostname : '');
+  }
+  function readSetup(){
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('server')) {
+      const v = {url:h.get('server'), key:h.get('key') || ''};
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}   // hide the key
+      return setServer(v);
+    }
+    try { setServer(JSON.parse(load('bms-server') || 'null')); } catch (e) { setServer(null); }
+  }
+  $('srvoff').onclick = () => setServer(null);
+  async function sendToServer(){
+    if (!server || sending || state !== 'live' || !last || isStale() || now() - sentAt < LIMITS.sendMs) return;
+    const to = server, b = last.basic, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+    sending = true; sentAt = now();
+    let text;
+    try {
+      const a = await fetch(to.url, {method:'POST', signal:stop.signal, credentials:'omit',
+        headers:{'Content-Type':'application/json', 'X-Key':to.key},
+        body:JSON.stringify({name:$('devname').textContent, volt:b.volt, amp:b.amp, soc:b.soc, left:b.left, full:b.full, cycles:b.cycles,
+          prot:b.prot, chg:b.chg, dsg:b.dsg, temps:b.temps, cells:shown && !cellsLost ? shown.cells : []})});
+      text = a.ok ? 'Server-e data gese: ' + clock(Date.now()) : 'Server nite pare nai (code ' + a.status + ')';
+    } catch (e) { text = 'Server-e jay nai. Internet ba server check koro.'; }
+    clearTimeout(timer); sending = false;
+    if (server === to) setText($('srvmsg'), text);
+  }
+
   /* --- Chart --- */
   let rangeMin = 5;
   function drawCharts(){
@@ -1117,7 +1169,9 @@ if (typeof document !== 'undefined') {
   clearData();
   setTheme(theme); setRange(5); showSound(); render(); goIdle();
   if (!hasBt()) for (const ms of [500, 1500, 4000]) setTimeout(() => { if (state === 'idle' && hasBt()) goIdle(); }, ms);
-  setInterval(showAge, 1000);
+  readSetup();
+  window.addEventListener('hashchange', readSetup);
+  setInterval(() => { showAge(); showNight(); sendToServer(); }, 1000);
   window.addEventListener('resize', drawCharts);
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   if (dark.addEventListener) dark.addEventListener('change', drawCharts);
