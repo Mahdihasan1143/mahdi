@@ -527,6 +527,21 @@ if (typeof document !== 'undefined') {
   const goIdle = text => setState('idle', text || (hasBt() ? TEXT.idle : window.isSecureContext ? TEXT.noBt : TEXT.noHttps));
 
   /* --- Bluetooth --- */
+  // Full UUIDs, not short numbers: every browser accepts these.
+  const uuid = short => '0000' + short + '-0000-1000-8000-00805f9b34fb';
+  // Ways to ask for the device list. iPhone browsers do not all accept the same one, so after an
+  // unexplained failure the next press of Connect uses the next way.
+  const ASK = [
+    {filters:[{services:[uuid('ff00')]}], optionalServices:[uuid('ff00')]},
+    {acceptAllDevices:true, optionalServices:[uuid('ff00')]},
+    {acceptAllDevices:true, optionalServices:[0xFF00]}];
+  let askWay = 0;
+  // Everything we can find out about an error that has no message.
+  function describe(e){
+    let extra = '';
+    try { extra = JSON.stringify(e, e && typeof e === 'object' ? Object.getOwnPropertyNames(e) : undefined) || ''; } catch (x) {}
+    return (typeof e + ' ' + String(e) + ' ' + extra).slice(0, 160);
+  }
   function err(message, extra){ return Object.assign(new Error(message), extra); }
   // Some browsers reject with a string or with nothing at all. Always returns something with a message.
   const toErr = e => e && e.message ? e : err(typeof e === 'string' && e || e && e.name || 'karon jana jay nai', e && e.name ? {name:e.name} : {});
@@ -557,7 +572,7 @@ if (typeof document !== 'undefined') {
           log('TX', hex(bytes));
           Promise.resolve(quick ? l.tx.writeValueWithoutResponse(bytes) : l.tx.writeValue(bytes)).catch(fail);
         });
-      } catch (e) { problem = toErr(e); }
+      } catch (e) { problem = toErr(e); if (!(e && e.message)) log('--', 'connect: ' + describe(e)); }
       finally { clearTimeout(timer); l.waiting = null; }
       await l.pause(LIMITS.askGapMs);
     }
@@ -591,11 +606,11 @@ if (typeof document !== 'undefined') {
       const server = alive(await dev.gatt.connect());
       dev.addEventListener('gattserverdisconnected', l.onDrop);
       let service;
-      try { service = await server.getPrimaryService(0xFF00); }
+      try { service = await server.getPrimaryService(uuid('ff00')); }
       catch (e) { throw e && e.name === 'NotFoundError' ? err('Eta JBD BMS mone hocche na') : e; }
       alive();
-      const rx = alive(await service.getCharacteristic(0xFF01));
-      l.tx = alive(await service.getCharacteristic(0xFF02));
+      const rx = alive(await service.getCharacteristic(uuid('ff01')));
+      l.tx = alive(await service.getCharacteristic(uuid('ff02')));
       l.rx = rx;
       rx.addEventListener('characteristicvaluechanged', l.onData);
       alive(await rx.startNotifications());
@@ -662,7 +677,7 @@ if (typeof document !== 'undefined') {
           goodId = dev.id; n = 0; lostAt = null;
           if (state !== 'live') setState('live');
         });
-      } catch (e) { problem = toErr(e); }
+      } catch (e) { problem = toErr(e); if (!(e && e.message)) log('--', 'connect: ' + describe(e)); }
       if (my !== gen) return;
       closeLink();
       if (shown) cellsLost = true;               // after a reconnect these cells are old until new ones come
@@ -689,10 +704,16 @@ if (typeof document !== 'undefined') {
     setState('picking');
     let dev;
     try {
-      dev = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:[0xFF00]});
+      dev = await navigator.bluetooth.requestDevice(ASK[askWay]);
     } catch (x) {
       if (my !== gen) return;
       const e = toErr(x);
+      log('--', 'list way ' + (askWay + 1) + ': ' + describe(x));
+      if (!(x && (x.message || x.name || typeof x === 'string'))) {   // no reason given: cancel, permission, or this way is not supported
+        askWay = (askWay + 1) % ASK.length;
+        return setState('error', 'Device list theke battery pai nai. Abar Connect chapo (upay ' + (askWay + 1) + '/' + ASK.length +
+          '). Bar bar hole phone Settings > Bluefy > Bluetooth on koro. [' + describe(x) + ']');
+      }
       // Cancel, "no permission" and "Bluetooth is off" have the same error name; only the message differs.
       if (e.name === 'NotAllowedError' || (e.name === 'NotFoundError' && /denied|disabled/i.test(e.message)))
         return setState('error', TEXT.denied);
