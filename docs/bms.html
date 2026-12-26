@@ -500,7 +500,7 @@ if (typeof document !== 'undefined') {
     denied:'Bluetooth permission bondho. Phone/browser settings-e Bluetooth permission on koro.',
     gaveUp:'10 min try korlam, pai nai. Kache giye Connect chapo.',
     locked:'BMS password chacche. Ei page password dey na.'};
-  const hasBt = !!navigator.bluetooth;
+  const hasBt = () => !!navigator.bluetooth;      // asked each time: a browser app may add it a little late
   const isBusy = () => ['picking','connecting','live','reconnecting'].includes(state);
 
   function setState(next, text){
@@ -508,7 +508,7 @@ if (typeof document !== 'undefined') {
     if (next !== state) { log('--', next); changedAt = now(); }
     state = next; stateText = text || TEXT[next];
     setText($('go'), isBusy() ? 'Thamao' : 'Connect');
-    $('go').disabled = !hasBt && !isBusy();
+    $('go').disabled = !hasBt() && !isBusy();
     setText($('demo'), next === 'demo' ? 'Demo bondho koro' : 'Demo dekho');
     $('demo').disabled = isBusy();
     $('banner').hidden = next !== 'demo';
@@ -524,7 +524,7 @@ if (typeof document !== 'undefined') {
     setText($('word'), (silent ? 'Opekkha' : WORDS[state]) + ':');
     setText($('msg'), silent ? TEXT.silent : stateText);
   }
-  const goIdle = text => setState('idle', text || (hasBt ? TEXT.idle : window.isSecureContext ? TEXT.noBt : TEXT.noHttps));
+  const goIdle = text => setState('idle', text || (hasBt() ? TEXT.idle : window.isSecureContext ? TEXT.noBt : TEXT.noHttps));
 
   /* --- Bluetooth --- */
   function err(message, extra){ return Object.assign(new Error(message), extra); }
@@ -631,8 +631,9 @@ if (typeof document !== 'undefined') {
         await l.pause(LIMITS.askGapMs);
         const d4 = await read(l, 4);
         if (my !== gen) return;
-        stillLinked();                           // a lost link says nothing about the cells
-        const gotCells = commitCells(d4 && parseCells(d4));
+        // Link lost while waiting: count it as missing cells, or repeated drops here would hide old cells.
+        const gotCells = commitCells(l.dead ? null : d4 && parseCells(d4));
+        stillLinked();
         if (!named && gotCells) {
           named = true;
           await l.pause(LIMITS.askGapMs);
@@ -664,6 +665,8 @@ if (typeof document !== 'undefined') {
       } catch (e) { problem = toErr(e); }
       if (my !== gen) return;
       closeLink();
+      if (shown) cellsLost = true;               // after a reconnect these cells are old until new ones come
+      goodSince = now();                         // the 10 s of steady data starts again
       log('--', problem.message);
       if (problem.locked) return setState('error', problem.message);
       if (goodId !== dev.id) return setState('error', 'Hoy nai: ' + problem.message + '. JBD app bondho kore abar try koro.');
@@ -805,6 +808,8 @@ if (typeof document !== 'undefined') {
   T.soc.value.after(socWord);
   const signed = (x, n) => (x > 0 ? '+' : '') + x.toFixed(n);
 
+  // Like replaceChildren, which older iPhones do not have.
+  function fill(box, nodes){ box.textContent = ''; box.append(...nodes); }
   let cellRows = [];
   function buildCells(n){
     cellRows = Array.from({length:n}, (_, i) => {
@@ -816,7 +821,7 @@ if (typeof document !== 'undefined') {
       bar.append(fill); mid.append(bar); row.append(num, mid, val, tag);
       return {row, fill, tag, val};
     });
-    $('cells').replaceChildren(...cellRows.map(c => c.row));
+    fill($('cells'), cellRows.map(c => c.row));
   }
 
   function render(){
@@ -902,7 +907,7 @@ if (typeof document !== 'undefined') {
   // Touch the box only when its text changes, or a screen reader repeats it every time.
   function showList(box, texts){
     if (texts.join('') === box.textContent) return;
-    box.replaceChildren(...texts.map(t => {
+    fill(box, texts.map(t => {
       const d = document.createElement('div');
       d.textContent = t;
       return d;
@@ -940,7 +945,7 @@ if (typeof document !== 'undefined') {
   async function keepAwake(){
     const want = state === 'live' || state === 'reconnecting';
     try {  // Bluefy's own function, written from memory and not tested on an iPhone
-      if (hasBt && typeof navigator.bluetooth.setScreenDimEnabled === 'function') navigator.bluetooth.setScreenDimEnabled(want);
+      if (hasBt() && typeof navigator.bluetooth.setScreenDimEnabled === 'function') navigator.bluetooth.setScreenDimEnabled(want);
     } catch (e) {}
     if (!want && wake) { const w = wake; wake = null; w.release().catch(() => {}); }
     if (want && !wake && !wakeBusy && navigator.wakeLock && document.visibilityState === 'visible') {
@@ -1075,6 +1080,7 @@ if (typeof document !== 'undefined') {
   /* --- Start --- */
   clearData();
   setTheme(theme); setRange(5); showSound(); render(); goIdle();
+  if (!hasBt()) for (const ms of [500, 1500, 4000]) setTimeout(() => { if (state === 'idle' && hasBt()) goIdle(); }, ms);
   setInterval(showAge, 1000);
   window.addEventListener('resize', drawCharts);
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
