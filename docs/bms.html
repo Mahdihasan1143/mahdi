@@ -14,7 +14,7 @@
 [hidden]{display:none!important}
 body{margin:0 auto;max-width:640px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;
   padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 header>div{flex:1;min-width:0}
 h1{font-size:20px;line-height:1.25;margin:0}
 h2{font-size:16px;margin:0 0 8px}
@@ -29,16 +29,33 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 .main>button{flex:1 1 0}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:16px;margin:12px 0}
 .small{color:var(--dim);font-size:14px;margin:8px 0 0}
-/* Black page: the phone stays unlocked, so data keeps coming, but the screen uses little power. */
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--glow);color:var(--ok);vertical-align:middle}
+/* Battery Garage switcher bar */
+#garagebox{padding:12px 14px;margin:8px 0 10px}
+.garage-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.garage-head h2{margin:0;font-size:15px;flex:1;display:flex;align-items:center;gap:6px}
+.gbtn{min-height:34px;padding:4px 10px;font-size:13px;border-radius:10px}
+#garage{display:flex;gap:8px;overflow-x:auto;padding:4px 0 4px;-webkit-overflow-scrolling:touch}
+.slot{flex:0 0 auto;min-width:138px;max-width:210px;text-align:left;padding:8px 12px;border-radius:14px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.slot.active{border-color:var(--ok);background:linear-gradient(160deg,var(--glow),var(--card) 70%)}
+.slot-top{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;width:100%}
+.slot-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot-proto{font-size:11px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--dim);text-transform:uppercase}
+.slot-sub{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+.sdot.live{background:var(--ok)}.sdot.wait{background:var(--warn)}.sdot.error{background:var(--bad)}
+.qrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.qrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--dim)}
+/* Black page */
 #night{position:fixed;inset:0;z-index:9;width:100%;height:100%;border:0;border-radius:0;background:#000;color:#8a8a8a;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 #night[hidden]{display:none}
 #night small{font-size:14px}
-/* Stays at the top while scrolling: demo banner, old-data badge, red alarms. Its height is limited, so it cannot cover a phone. */
+/* Sticky alerts */
 #stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;margin:6px 0 12px;padding-top:6px;background:var(--bg)}
 #stick>*{margin:0 0 6px}
 #banner{padding:8px;border-radius:10px;background:repeating-linear-gradient(135deg,#ffd75e 0 14px,#f7c233 14px 28px);color:#1c1600;text-align:center;font-weight:700}
 #status{margin:0 0 8px}
-#rate{margin:0 0 12px}
+#rate{margin:0 0 10px}
 #dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--dim);margin-right:6px}
 #dot.live{background:var(--ok);animation:beat 1.6s ease-in-out infinite}#dot.wait{background:var(--warn)}#dot.error{background:var(--bad)}
 #stale{width:fit-content;background:var(--card);padding:4px 10px;border-radius:10px;border:1px solid var(--warn);color:var(--warn);font-weight:600}
@@ -55,7 +72,7 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 .grid>div{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:12px 14px;min-width:0}
 .grid span,#hero span{display:block;color:var(--dim);font-size:14px}
 .grid b{display:block;font-size:17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-/* The main panel: charge ring on the left, the three numbers that matter beside and below it. */
+/* Main hero */
 #hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;align-items:center;margin:12px 0;padding:18px 16px;border:1px solid var(--rule);border-radius:24px;background:linear-gradient(160deg,var(--glow),var(--card) 62%)}
 #hero b{display:block;font-variant-numeric:tabular-nums;font-size:clamp(20px,6.4vw,26px);line-height:1.25;white-space:nowrap}
 #ringbox{position:relative;grid-row:span 3;width:100%;max-width:176px;aspect-ratio:1;justify-self:center}
@@ -81,10 +98,11 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 #pyes{border-color:var(--bad);color:var(--bad)}
 #pnote:empty{display:none}
 #offbar{padding:8px 12px;border-radius:12px;border:2px solid var(--warn);background:var(--card);color:var(--warn);font-weight:700;text-align:center}
-/* Shortcuts at the bottom, like an app */
+.mos-extra{margin-top:10px;padding-top:8px;border-top:1px solid var(--rule)}
+/* Bottom nav */
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:4px;padding:6px 8px max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--rule)}
-#nav button{flex:1;min-width:0;padding:8px 2px;border:0;background:none;color:var(--dim);font-size:14px}
-#power,#cellcard,#ranges,#ubox,#top{scroll-margin-top:84px}
+#nav button{flex:1;min-width:0;padding:8px 2px;border:0;background:none;color:var(--dim);font-size:13px}
+#power,#cellcard,#ranges,#healthcard,#histbox,#ubox,#top{scroll-margin-top:84px}
 #reset{max-width:240px}
 #info .wide{grid-column:span 2}
 #cells{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-variant-numeric:tabular-nums;font-size:15px}
@@ -92,11 +110,10 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 .cell i{font-style:normal;color:var(--dim)}
 .bar{height:8px;margin-top:6px;border-radius:4px;background:var(--rule);overflow:hidden}
 .bar div{height:100%;background:var(--ok)}
-.tag{grid-column:2/4;height:16px;font-size:12px;line-height:16px;font-weight:600;color:var(--dim)}
+.tag{grid-column:2/4;min-height:16px;font-size:12px;line-height:16px;font-weight:600;color:var(--dim)}
 .max .val,.max .tag{color:var(--ink);font-weight:700}
 .min .val,.min .tag{color:var(--line2)}.min .bar div{background:var(--line2)}
 .bad .val,.bad .tag{color:var(--bad)}.bad .bar div{background:var(--bad)}
-/* Old values use the dim colour, not opacity, so they stay readable. */
 .old b,.old .val,.old .tag,.old #counts{color:var(--dim)!important}
 .old .bar div{background:var(--dim)!important}
 canvas{display:block;width:100%;height:140px}
@@ -105,7 +122,16 @@ canvas{display:block;width:100%;height:140px}
 select,input{min-height:44px;padding:8px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;min-width:0}
 select{flex:1}
 select:focus-visible,input:focus-visible{outline:3px solid var(--line2);outline-offset:1px}
-.limits{display:grid;grid-template-columns:1fr 96px;gap:8px 12px;align-items:center;margin:12px 0}
+.limits{display:grid;grid-template-columns:1fr 120px;gap:8px 12px;align-items:center;margin:12px 0}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px;margin-top:8px}
+.kv div{display:contents}
+.kv span{color:var(--dim)}
+.kv b{text-align:right;font-variant-numeric:tabular-nums}
+.hist-item{border:1px solid var(--rule);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--bg)}
+.hist-item b{display:block;font-size:14px}
+.hist-item .small{margin:4px 0 8px}
+.checkline{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;margin:8px 0}
+.checkline input{width:22px;height:22px;min-height:22px;flex:0 0 auto}
 #ranges{margin-bottom:8px}
 #log,#copybox{width:100%;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
 #copybox{height:120px}
@@ -116,7 +142,7 @@ details[open].card{padding-bottom:12px}
 footer{margin-top:16px;color:var(--dim);font-size:14px}
 @media(min-width:900px){
   body{max-width:1100px}
-  .main{max-width:480px}
+  .main{max-width:560px}
   #hero{grid-template-columns:200px repeat(3,1fr)}
   #ringbox{grid-row:auto}
   #info{grid-template-columns:repeat(5,1fr)}
@@ -128,16 +154,27 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
 </head>
 <body>
 <header id="top">
-  <div><h1>BMS Monitor</h1><div id="devname"></div></div>
+  <div><h1>BMS Monitor <span id="protobadge" class="badge" hidden></span></h1><div id="devname"></div></div>
   <button id="theme">Theme: Auto</button>
 </header>
+<section class="card" id="garagebox" aria-label="Multi-battery garage">
+  <div class="garage-head">
+    <h2>Multi-Battery <span id="garagecount" class="badge">0</span></h2>
+    <button id="addprof" class="gbtn">+ Profile add</button>
+  </div>
+  <div id="garage" aria-label="Saved battery list"></div>
+  <p id="garageempty" class="small" style="margin:2px 0 0">Ekhono kono battery save nai. Bluetooth thakle <b>+ Notun battery</b> chapo, offline-e list banate <b>+ Profile add</b> chapo, ba <b>Demo dekho</b> te 2ta battery test koro.</p>
+</section>
 <p id="status" role="status"><span id="dot"></span><b id="word"></b> <span id="msg">Ei page file preview-te kaj kore na. iPhone: Bluefy app-e https link kholo. Laptop: Chrome-e kholo.</span></p>
 <p id="rate" class="small" hidden></p>
-<!-- The text above and "disabled" stay only when the script does not run. -->
-<div class="row main"><button id="go" disabled>Connect</button><button id="demo" disabled>Demo dekho</button></div>
+<div class="qrow">
+  <label>BMS Brand<select id="pickproto"><option value="auto">Auto (Shob BMS)</option><option value="jbd">JBD / Xiaoxiang</option><option value="jk">JK BMS (Jikong)</option><option value="daly">Daly Smart BMS</option><option value="ant">ANT BMS</option></select></label>
+  <label>Battery Type<select id="pickchem"><option value="auto">Auto</option><option value="lfp">LiFePO4 (LFP)</option><option value="nmc">Li-ion (NMC)</option><option value="lto">LTO</option><option value="custom">Custom</option></select></label>
+</div>
+<div class="row main"><button id="go" disabled>Connect</button><button id="addnew" disabled>+ Notun battery</button><button id="demo" disabled>Demo dekho</button></div>
 <div id="stick">
   <p id="banner" hidden>DEMO - eta nokol data, tomar battery na</p>
-  <div id="offbar" hidden>Battery OFF ache, bike cholbe na</div>
+  <div id="offbar" hidden>Battery OFF ache, load/bike cholbe na</div>
   <div id="stale" hidden></div>
   <div id="alert" role="alert"></div>
   <div id="more" hidden></div>
@@ -156,6 +193,13 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
       <button id="pbtn" disabled>Battery OFF koro</button></div>
     <div id="pask" hidden><p id="pq"></p><div class="row"><button id="pno">Na, thak</button><button id="pyes">Hae</button></div></div>
     <p id="pnote" class="small" role="status"></p>
+    <details class="mos-extra"><summary>Charge / Discharge alada control</summary>
+      <div class="row" style="margin-top:8px">
+        <button id="chgmosbtn" disabled>Charge MOS ?</button>
+        <button id="dsgmosbtn" disabled>Discharge MOS ?</button>
+      </div>
+      <p class="small">JBD, JK, Daly ar ANT-e kaj kore. Charging-e Discharge OFF korle MOS gorom hote pare.</p>
+    </details>
   </section>
   <div class="grid" id="info"></div>
   <div class="split">
@@ -174,6 +218,12 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
     <p id="cellinfo" class="small">Cell data joma hocche...</p>
     <canvas id="cc" role="img" aria-label="Cell history chart" hidden></canvas>
   </section>
+  <section class="card" id="healthcard"><h2>Peak stats o Cell Sag (Durbol cell)</h2>
+    <div id="peaks" class="kv"></div>
+    <p id="sagmsg" class="small">Load dile (5A+ discharge) kon cell beshi bose jay ta ekhane dekhabe.</p>
+    <div id="saglist" class="small"></div>
+    <div class="row" style="margin-top:8px"><button id="sagreset">Sag reset</button></div>
+  </section>
   <section class="card"><h2>Hishab (Ah / Wh)</h2>
     <div id="counts"></div>
     <p id="gapnote" class="small" hidden>Majhe data chilo na, tai hishab kom hote pare.</p>
@@ -181,6 +231,26 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
     <div class="row" style="margin-top:8px"><button id="reset">Hishab reset</button></div>
   </section>
 </div>
+<details class="card" id="profbox"><summary>Ei battery-r profile, Chemistry o Password</summary>
+  <div class="limits">
+    <label for="bname">Battery-r naam</label><input id="bname" autocomplete="off" placeholder="Amar Bike 72V">
+    <label for="bproto">BMS Brand</label><select id="bproto"><option value="auto">Auto</option><option value="jbd">JBD</option><option value="jk">JK</option><option value="daly">Daly</option><option value="ant">ANT</option></select>
+    <label for="bchem">Chemistry</label><select id="bchem"><option value="auto">Auto</option><option value="lfp">LiFePO4 (LFP)</option><option value="nmc">Li-ion (NMC)</option><option value="lto">LTO</option><option value="custom">Custom</option></select>
+    <label for="bhi">Custom High cell (V)</label><input id="bhi" inputmode="decimal" autocomplete="off" placeholder="3.65">
+    <label for="blo">Custom Low cell (V)</label><input id="blo" inputmode="decimal" autocomplete="off" placeholder="2.80">
+    <label for="bpwd">BMS Password (thakle)</label><input id="bpwd" autocomplete="off" placeholder="123456 / 12345678">
+    <label for="bmac">JBD BLE MAC (iPhone-e lagte pare)</label><input id="bmac" autocomplete="off" placeholder="AA:BB:CC:DD:EE:FF">
+  </div>
+  <label class="checkline"><input type="checkbox" id="binvert"> Current chinho ulta (+ / - ghuray dao)</label>
+  <div class="row"><button id="psave">Profile save</button><button id="punlock" disabled>Password diye unlock</button><button id="bforget">Battery muche felo</button></div>
+  <p id="pstat" class="small" role="status"></p>
+</details>
+<details class="card" id="cfgbox"><summary>BMS Settings / Config (OVP, UVP, OCP)</summary>
+  <p class="small">BMS-er bhitor ki protection limit set kora ache ta ek click-e poro.</p>
+  <div class="row" style="margin-top:8px"><button id="cfgread" disabled>BMS settings poro</button></div>
+  <p id="cfgmsg" class="small" role="status"></p>
+  <div id="cfglist" class="kv"></div>
+</details>
 <section class="card">
   <div class="row"><button id="sound">Sound ON</button><button id="csv">CSV download</button><button id="csvcopy">CSV copy</button><button id="dark">Kalo screen</button></div>
   <p class="small">Phone lock ba onno app-e gele data ar alarm bondho hoye jay. Lock na kore <b>Kalo screen</b> chapo.</p>
@@ -192,61 +262,96 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
 <details class="card" id="ubox"><summary>Amar alert</summary>
   <p class="small">Khali rakhle off. Page shudhu sound ar lekha dey, charger ba load bondho korte pare na.</p>
   <div class="limits">
-    <label for="ucell">Charge: cell voltage (3.30-3.65 V)</label><input id="ucell" inputmode="decimal" autocomplete="off" placeholder="off">
+    <label for="ucell" id="ucelllbl">Charge: cell voltage (3.30-3.65 V)</label><input id="ucell" inputmode="decimal" autocomplete="off" placeholder="off">
     <label for="usoc">Charge: BMS % (10-100)</label><input id="usoc" inputmode="decimal" autocomplete="off" placeholder="off">
     <label for="uamp">Load: amp (1-500 A)</label><input id="uamp" inputmode="decimal" autocomplete="off" placeholder="off">
   </div>
   <div class="row"><button id="usave">Save</button></div>
   <p id="umsg" class="small" role="status"></p>
 </details>
+<details class="card" id="histbox"><summary>Purano Session History (Saved)</summary>
+  <p class="small">Shob connect kora battery-r session phone-ei save thake, refresh korleo jay na.</p>
+  <div id="histlist" class="small">Ekhono kono saved session nai.</div>
+</details>
 <details class="card" id="almbox"><summary>Alarm history</summary><div id="almlist" class="small"></div></details>
 <details class="card" id="logbox"><summary>Raw log (debug)</summary>
   <pre id="log"></pre>
   <div class="row"><button id="logcopy">Copy</button><button id="logclear">Clear</button></div>
 </details>
-<footer>Battery protect kore BMS ar charger, ei page na. OFF korleo battery-r bhitore 80V thake: tar-er kaj-er age plug khulo.</footer>
-<nav id="nav" aria-label="Page-er bhag"><button data-to="top">Live</button><button data-to="power">ON/OFF</button><button data-to="cellcard">Cells</button><button data-to="ranges">Chart</button><button data-to="ubox">Alert</button></nav>
+<footer>Battery protect kore BMS ar charger, ei page na. OFF korleo battery-r bhitore high voltage thake: tar-er kaj-er age plug khulo.</footer>
+<nav id="nav" aria-label="Page-er bhag"><button data-to="top">Live</button><button data-to="power">ON/OFF</button><button data-to="cellcard">Cells</button><button data-to="healthcard">Sag</button><button data-to="histbox">History</button></nav>
 <script>
 /* ===== PART A: pure functions. No DOM and no clock here, so node can test them. ===== */
 
-// The three read commands, sent all the time.
-const COMMANDS = Object.freeze({
-  3: Object.freeze([0xDD,0xA5,0x03,0x00,0xFF,0xFD,0x77]),  // voltage, current, temps...
-  4: Object.freeze([0xDD,0xA5,0x04,0x00,0xFF,0xFC,0x77]),  // cell voltages
-  5: Object.freeze([0xDD,0xA5,0x05,0x00,0xFF,0xFB,0x77]),  // BMS name
-});
-
-// The only two commands that change anything: battery output OFF and ON (JBD protocol, register E1).
-// OFF closes only the discharge MOS, so charging still works. They are sent once, only after two presses by the user.
-const SWITCH = Object.freeze({
-  off: Object.freeze([0xDD,0x5A,0xE1,0x02,0x00,0x02,0xFF,0x1B,0x77]),
-  on:  Object.freeze([0xDD,0x5A,0xE1,0x02,0x00,0x00,0xFF,0x1D,0x77]),
-});
-const SOFT_LOCK = 0x1000;   // protection bit 12: switched off by software. That is not a fault.
-
-// Why the switch may not be used now, or '' when it may. rows = newest readings, t = now.
-function switchBlock(kind, rows, basic, t){
-  const newest = rows[rows.length-1];
-  if (!basic || !newest || t - newest.t > 3000) return 'Live data nai. Age connect koro.';
-  const fault = basic.prot & ~SOFT_LOCK;
-  if (kind === 'on') return fault ? 'BMS protection ache, age karon thik koro.' : '';
-  // A load does not block OFF: the owner may need it as an emergency stop. The question then warns about it.
-  // While charging, OFF would push the charge current through the closed MOS and heat it.
-  return newest.a >= LIMITS.stillAmp ? 'Charge hocche. Age charger khulo.' : '';
-}
-
-// Every threshold is here. Cell values are whole mV, so 3.650 V exactly is not "over 3.65".
 const LIMITS = Object.freeze({
   cellHi:3650, cellHiClear:3600, cellLo:2800, cellLoClear:2900, diff:100, diffClear:80,
   hot:45, hotClear:43, cold:0, coldClear:1, tempMin:-40, tempMax:120, samples:2,
   modeAmp:0.2, restAmp:0.5, restMs:300000, gapMs:10000, socSlack:15,
   etaAmp:0.5, etaWindowMs:60000, etaMinMs:30000, etaMaxH:48,
   staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60, sendMs:5000, lateMs:2500, cellMaxMs:4000, gapFillMs:1800000, maxAlarmLog:50, cellDrawMs:3000, cellPoints:240, slackMv:20,
-  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, stillAmp:0.3, armMs:600, disarmMs:15000, switchMs:6000, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
-  barLo:2500, barHi:3650, minSpanV:1, minSpanA:2,
+  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, stillAmp:0.3, armMs:600, disarmMs:15000, switchMs:6000, maxRows:40000, maxLog:200, maxBuffer:1024, beepMs:5000,
+  barLo:2500, barHi:3650, minSpanV:1, minSpanA:2, sagLoadAmp:5, sagRestAmp:1.2,
 });
 
-// Frame: DD, register, status, length, data..., checksum(2), 77
+const CHEM_PRESETS = Object.freeze({
+  lfp: Object.freeze({name:'LiFePO4', cellHi:3650, cellHiClear:3600, cellLo:2800, cellLoClear:2900, diff:100, diffClear:80, hot:45, hotClear:43, cold:0, coldClear:1, barLo:2500, barHi:3650, uCellMin:3.30, uCellMax:3.65,
+    band:[[3000,0,10],[3200,0,20],[3250,10,35],[3290,20,60],[3320,35,80],[3345,55,100],[9999,80,100]]}),
+  nmc: Object.freeze({name:'Li-ion (NMC)', cellHi:4220, cellHiClear:4170, cellLo:3000, cellLoClear:3100, diff:100, diffClear:80, hot:45, hotClear:43, cold:0, coldClear:1, barLo:2800, barHi:4250, uCellMin:3.70, uCellMax:4.25,
+    band:[[3250,0,10],[3450,0,25],[3650,15,45],[3800,35,65],[3950,55,85],[4100,75,100],[9999,90,100]]}),
+  lto: Object.freeze({name:'LTO', cellHi:2800, cellHiClear:2750, cellLo:1800, cellLoClear:1900, diff:100, diffClear:80, hot:50, hotClear:48, cold:-20, coldClear:-18, barLo:1600, barHi:2850, uCellMin:2.30, uCellMax:2.85,
+    band:[[2000,0,15],[2200,10,35],[2350,30,65],[2450,55,85],[2550,75,100],[9999,90,100]]}),
+});
+
+function getLimits(chem, custom){
+  const key = chem === 'nmc' || chem === 'lto' ? chem : 'lfp';
+  const base = CHEM_PRESETS[key];
+  if (chem === 'custom' && custom) {
+    const hi = custom.cellHi > 1500 && custom.cellHi < 5000 ? Math.round(custom.cellHi) : base.cellHi;
+    const lo = custom.cellLo > 1000 && custom.cellLo < hi - 200 ? Math.round(custom.cellLo) : base.cellLo;
+    return Object.assign({}, LIMITS, base, {cellHi:hi, cellHiClear:hi - 50, cellLo:lo, cellLoClear:lo + 100, barLo:Math.max(1200, lo - 250), barHi:hi + 50, name:'Custom'});
+  }
+  return Object.assign({}, LIMITS, base);
+}
+
+function inferChemistry(sample){
+  if (sample && sample.batteryType === 'nmc') return 'nmc';
+  if (sample && sample.batteryType === 'lto') return 'lto';
+  if (sample && sample.batteryType === 'lfp') return 'lfp';
+  if (sample && sample.cells && sample.cells.length) {
+    const max = Math.max(...sample.cells), min = Math.min(...sample.cells);
+    if (max > 3780) return 'nmc';
+    if (max > 1500 && max < 2750 && min > 1500) return 'lto';
+  }
+  return 'lfp';
+}
+
+/* --- Common helpers --- */
+const volts = mv => (mv / 1000).toFixed(3);
+function mode(amp){ return amp >= LIMITS.modeAmp ? 'chg' : amp <= -LIMITS.modeAmp ? 'dsg' : 'idle'; }
+function hasBal(bal, i){
+  if (Array.isArray(bal)) return !!bal[i];
+  if (typeof bal === 'number') return Math.floor(bal / 2 ** i) % 2 === 1;
+  return false;
+}
+function balArrayFromMask(mask, n){
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(Math.floor(mask / 2 ** i) % 2 === 1);
+  return out;
+}
+
+/* === 1. JBD / Xiaoxiang BMS === */
+const COMMANDS = Object.freeze({
+  3: Object.freeze([0xDD,0xA5,0x03,0x00,0xFF,0xFD,0x77]),
+  4: Object.freeze([0xDD,0xA5,0x04,0x00,0xFF,0xFC,0x77]),
+  5: Object.freeze([0xDD,0xA5,0x05,0x00,0xFF,0xFB,0x77]),
+});
+const SWITCH = Object.freeze({
+  off: Object.freeze([0xDD,0x5A,0xE1,0x02,0x00,0x02,0xFF,0x1B,0x77]),
+  on:  Object.freeze([0xDD,0x5A,0xE1,0x02,0x00,0x00,0xFF,0x1D,0x77]),
+});
+const SOFT_LOCK = 0x1000;
+const JBD_ROOT_PWD = [0x4a,0x42,0x44,0x62,0x74,0x70,0x77,0x64,0x21,0x40,0x23,0x32,0x30,0x32,0x33];
+
 function checksum(f, n){
   let sum = 0;
   for (let i = 2; i < 4 + n; i++) sum += f[i];
@@ -257,24 +362,47 @@ function checkFrame(f){
   if (f[0] !== 0xDD || f.length !== n + 7 || f[n+6] !== 0x77) return false;
   return checksum(f, n) === ((f[n+4] << 8) | f[n+5]);
 }
-// Makes a fake BMS *reply* for demo and tests. It is never sent anywhere.
 function buildFrame(reg, data, status = 0){
   const f = [0xDD, reg, status, data.length, ...data];
   const c = checksum(f, data.length);
   return [...f, c >> 8, c & 0xFF, 0x77];
 }
+function buildJbdCmd(write, reg, data = []){
+  const f = [0xDD, write ? 0x5A : 0xA5, reg, data.length, ...data];
+  const c = checksum(f, data.length);
+  return [...f, c >> 8, c & 0xFF, 0x77];
+}
+function jbdMosCmd(chgOn, dsgOn){
+  const v = (chgOn ? 0 : 1) | (dsgOn ? 0 : 2);
+  return buildJbdCmd(true, 0xE1, [0x00, v]);
+}
+function jbdPasswordCmd(pwd){
+  const bytes = Array.from(String(pwd || ''), c => c.charCodeAt(0) & 0xFF);
+  return buildJbdCmd(true, 0x06, bytes);
+}
+function jbdAuthSum(bytes){ let s = 0; for (const b of bytes) s = (s + b) & 0xFF; return s; }
+function buildJbdAuthFrame(cmd, data = []){
+  const body = [cmd, data.length, ...data];
+  return [0xFF, 0xAA, ...body, jbdAuthSum(body)];
+}
+function parseMac(macStr){
+  const m = String(macStr || '').trim().match(/^[0-9a-fA-F]{2}([:\-]?[0-9a-fA-F]{2}){5}$/);
+  if (!m) return null;
+  return macStr.replace(/[^0-9a-fA-F]/g, '').match(/../g).map(h => parseInt(h, 16));
+}
+function jbdAuthEncrypt(secretBytes, macBytes, randByte){
+  return secretBytes.map((b, i) => (((i < 6 ? macBytes[i] : 0) ^ b) + randByte) & 0xFF);
+}
 
-// Position of a complete, believable reply after the start of buf, or 0.
 function laterFrame(buf){
   for (let i = buf.indexOf(0xDD, 1); i > 0; i = buf.indexOf(0xDD, i + 1)) {
     const reg = buf[i+1], status = buf[i+2], n = buf[i+3];
-    const fits = status ? n === 0 : reg === 3 ? n >= 23 : reg === 4 ? n > 0 && n % 2 === 0 : reg === 5 && n > 0;
-    if (reg >= 3 && reg <= 5 && fits && checkFrame(buf.slice(i, i + n + 7))) return i;
+    const fits = status ? n === 0 : reg === 3 ? n >= 23 : reg === 4 ? n > 0 && n % 2 === 0 : reg > 0 && n > 0;
+    if (fits && i + n + 7 <= buf.length && checkFrame(buf.slice(i, i + n + 7))) return i;
   }
   return 0;
 }
 
-// Bluetooth gives a reply in pieces of about 20 bytes. This joins the pieces into frames.
 function makeAssembler(){
   let buf = [];
   return {
@@ -283,53 +411,37 @@ function makeAssembler(){
       const out = [];
       buf.push(...bytes);
       for (;;) {
-        // Skipping to DD also skips the FFAA... frames of the Bluetooth module itself.
-        const at = buf.indexOf(0xDD);
-        if (at < 0) { buf = []; break; }
-        if (at > 0) buf = buf.slice(at);
+        if (buf.length >= 5 && buf[0] === 0xFF && buf[1] === 0xAA) {
+          const alen = buf[3], total = 5 + alen;
+          if (buf.length < total) break;
+          if (jbdAuthSum(buf.slice(2, 4 + alen)) === buf[4 + alen]) {
+            out.push({auth:true, cmd:buf[2], data:buf.slice(4, 4 + alen)});
+            buf = buf.slice(total);
+            continue;
+          }
+          buf.shift(); continue;
+        }
+        const atDD = buf.indexOf(0xDD), atFF = buf.indexOf(0xFF);
+        if (atDD < 0 && (atFF < 0 || buf[atFF + 1] !== 0xAA)) { buf = []; break; }
+        if (atFF >= 0 && buf[atFF + 1] === 0xAA && (atDD < 0 || atFF < atDD)) {
+          buf = buf.slice(atFF); continue;
+        }
+        if (atDD > 0) buf = buf.slice(atDD);
         if (buf.length < 2) break;
-        if (buf[1] < 3 || buf[1] > 5) { buf.shift(); continue; }   // false header
-        if (buf.length < 4) break;
-        const size = buf[3] + 7;
-        if (buf.length < size) {
-          // Maybe the length byte is wrong. A complete good reply further on proves that.
-          const next = laterFrame(buf);
-          if (!next) break;                                        // wait for more
+        const size = buf.length >= 4 ? buf[3] + 7 : 0;
+        if (buf.length < 4 || buf.length < size) {
+          const next = buf.length >= 4 ? laterFrame(buf) : 0;
+          if (!next) break;
           buf = buf.slice(next); continue;
         }
         const f = buf.slice(0, size);
         if (checkFrame(f)) { out.push(f); buf = buf.slice(size); }
-        else buf.shift();                                          // damaged: look for next DD
+        else buf.shift();
       }
       if (buf.length > LIMITS.maxBuffer) buf = buf.slice(-LIMITS.maxBuffer);
       return out;
     },
   };
-}
-
-function parseBasic(d){
-  if (d.length < 23 || d.length < 23 + 2 * d[22]) return null;
-  const u = i => (d[i] << 8) | d[i+1];
-  const s = i => u(i) > 32767 ? u(i) - 65536 : u(i);
-  const temps = [];
-  for (let i = 0; i < d[22]; i++) {
-    const t = (u(23 + i*2) - 2731) / 10;       // BMS sends 0.1 kelvin
-    temps.push(t < LIMITS.tempMin || t > LIMITS.tempMax ? null : t);  // null = broken sensor
-  }
-  return {volt:u(0)/100, amp:s(2)/100, left:u(4)/100, full:u(6)/100, cycles:u(8),
-          balance:(u(12) + u(14) * 65536), prot:u(16), soc:d[19], fet:d[20],
-          chg:!!(d[20]&1), dsg:!!(d[20]&2), count:d[21], temps};
-}
-function parseCells(d){
-  if (!d.length || d.length % 2) return null;
-  const out = [];
-  for (let i = 0; i < d.length; i += 2) out.push((d[i] << 8) | d[i+1]);
-  return out;                                  // whole mV
-}
-// Cell data counts only when it has as many cells as reply 03 says (0 = the BMS does not say).
-function validCells(cells, count){ return cells && (!count || cells.length === count) ? cells : null; }
-function parseName(d){
-  return d.filter(c => c >= 32 && c <= 126).map(c => String.fromCharCode(c)).join('').trim();
 }
 
 const PROT = ['Cell voltage beshi','Cell voltage kom','Pack voltage beshi','Pack voltage kom',
@@ -340,25 +452,598 @@ function protWords(bits){
   for (let i = 0; i < 16; i++) if (bits & (1 << i)) out.push(PROT[i] || 'Ojana bit ' + i);
   return out;
 }
-function mode(amp){
-  return amp >= LIMITS.modeAmp ? 'chg' : amp <= -LIMITS.modeAmp ? 'dsg' : 'idle';
-}
-const volts = mv => (mv / 1000).toFixed(3);
 
-// sample: {volt, amp, soc, temps, prot, count, cells}. Replies 03 and 04 come one after the other, so
-// each may be judged alone: without volt only the cells are judged, without cells only the rest.
-// cells = null means: asked, but no good answer.
-// Returns the alarms to show and the state to pass in next time.
-function evalAlarms(sample, prevState){
+function parseBasic(d){
+  if (!d || d.length < 23) return null;
+  const u = i => (d[i] << 8) | d[i+1];
+  const s = i => u(i) > 32767 ? u(i) - 65536 : u(i);
+  const scale = (d[20] & 0x80) ? 0.1 : 0.01;
+  const nTemps = Math.min(d[22], Math.floor((d.length - 23) / 2));
+  const temps = [];
+  for (let i = 0; i < nTemps; i++) {
+    const t = (u(23 + i*2) - 2731) / 10;
+    temps.push(t < LIMITS.tempMin || t > LIMITS.tempMax ? null : t);
+  }
+  const balMask = u(12) + u(14) * 65536;
+  const count = d[21];
+  const prot = u(16);
+  return {proto:'jbd', volt:u(0)/100, amp:s(2)*scale, left:u(4)*scale, full:u(6)*scale, cycles:u(8),
+          balance:balMask, balCells:balArrayFromMask(balMask, count || 32), prot, faultProt:prot & ~SOFT_LOCK,
+          protTexts:protWords(prot & ~SOFT_LOCK), soc:d[19], fet:d[20],
+          chg:!!(d[20]&1), dsg:!!(d[20]&2), count, temps,
+          tempNames:nTemps === 3 ? ['MOS', 'T1', 'T2'] : nTemps ? Array.from({length:nTemps}, (_, i) => 'T' + (i+1)) : []};
+}
+function parseCells(d){
+  if (!d || !d.length || d.length % 2) return null;
+  const out = [];
+  for (let i = 0; i < d.length; i += 2) out.push((d[i] << 8) | d[i+1]);
+  return out;
+}
+function validCells(cells, count){ return cells && (!count || cells.length === count) ? cells : null; }
+function parseName(d){
+  return d ? d.filter(c => c >= 32 && c <= 126).map(c => String.fromCharCode(c)).join('').trim() : '';
+}
+function parseJbdEepromValues(regs){
+  const u16 = r => regs[r] && regs[r].length >= 2 ? ((regs[r][0] << 8) | regs[r][1]) : null;
+  const s16 = r => { const v = u16(r); return v === null ? null : v > 32767 ? v - 65536 : v; };
+  const temp = r => { const v = u16(r); return v === null ? null : ((v - 2731) / 10).toFixed(1) + ' °C'; };
+  const out = [];
+  if (u16(0x2F) != null) out.push(['Cell count', u16(0x2F) + 'S']);
+  if (u16(0x10) != null) out.push(['Design capacity', (u16(0x10) / 100).toFixed(1) + ' Ah']);
+  if (u16(0x11) != null) out.push(['Cycle capacity', (u16(0x11) / 100).toFixed(1) + ' Ah']);
+  if (u16(0x24) != null) out.push(['Cell OVP', (u16(0x24) / 1000).toFixed(3) + ' V']);
+  if (u16(0x25) != null) out.push(['Cell OVP release', (u16(0x25) / 1000).toFixed(3) + ' V']);
+  if (u16(0x26) != null) out.push(['Cell UVP', (u16(0x26) / 1000).toFixed(3) + ' V']);
+  if (u16(0x27) != null) out.push(['Cell UVP release', (u16(0x27) / 1000).toFixed(3) + ' V']);
+  if (u16(0x20) != null) out.push(['Pack OVP', (u16(0x20) / 100).toFixed(2) + ' V']);
+  if (u16(0x22) != null) out.push(['Pack UVP', (u16(0x22) / 100).toFixed(2) + ' V']);
+  if (u16(0x28) != null) out.push(['Charge OCP', (Math.abs(s16(0x28)) / 100).toFixed(1) + ' A']);
+  if (u16(0x29) != null) out.push(['Discharge OCP', (Math.abs(s16(0x29)) / 100).toFixed(1) + ' A']);
+  if (u16(0x2A) != null) out.push(['Balance start', (u16(0x2A) / 1000).toFixed(3) + ' V']);
+  if (u16(0x2B) != null) out.push(['Balance delta', u16(0x2B) + ' mV']);
+  if (temp(0x18)) out.push(['Charge OTP', temp(0x18)]);
+  if (temp(0x1A)) out.push(['Charge UTP', temp(0x1A)]);
+  if (temp(0x1C)) out.push(['Discharge OTP', temp(0x1C)]);
+  if (temp(0x1E)) out.push(['Discharge UTP', temp(0x1E)]);
+  return out;
+}
+
+/* === 2. JK BMS (Jikong BLE: 55 AA EB 90 / AA 55 90 EB) === */
+const JK_ERRORS = [
+  'Wire resistance','MOSFET beshi gorom','Cell count bhul','','Battery full',
+  'Pack voltage beshi','Charge current beshi','Charge short circuit','Charge-e beshi gorom','Charge-e beshi thanda',
+  'Coprocessor comm error','Cell voltage kom','Pack voltage kom','Discharge current beshi','Discharge short circuit',
+  'Discharge-e beshi gorom','Charge MOS noshto','Discharge MOS noshto','GPS disconnected','Default password change koro',
+  'Discharge ON fail','Battery beshi gorom','Temp sensor noshto','PCL module error','SCP release fail',
+  'Discharge OCP II','Discharge OCP III','Discharge-e beshi thanda','GPS lock','','',''
+];
+function jkCrc(bytes, len){
+  let s = 0;
+  for (let i = 0; i < len; i++) s = (s + bytes[i]) & 0xFF;
+  return s;
+}
+function buildJkCmd(reg, val = 0, len = 0){
+  const f = new Array(20).fill(0);
+  f[0] = 0xAA; f[1] = 0x55; f[2] = 0x90; f[3] = 0xEB; f[4] = reg & 0xFF; f[5] = len & 0xFF;
+  f[6] = val & 0xFF; f[7] = (val >>> 8) & 0xFF; f[8] = (val >>> 16) & 0xFF; f[9] = (val >>> 24) & 0xFF;
+  f[19] = jkCrc(f, 19);
+  return f;
+}
+function jkSwitchCmd(kind, on, ver = 'jk02_32s'){
+  if (ver === 'jk04') return kind === 'bal' ? buildJkCmd(0x6C, on ? 1 : 0, 1) : null;
+  const reg = kind === 'chg' ? 0x1D : kind === 'dsg' ? 0x1E : 0x1F;
+  return buildJkCmd(reg, on ? 1 : 0, 4);
+}
+function makeJkAssembler(){
+  let buf = [];
+  return {
+    reset(){ buf = []; },
+    push(bytes){
+      const out = [];
+      buf.push(...bytes);
+      for (;;) {
+        let idx = -1;
+        for (let i = 0; i <= buf.length - 4; i++) {
+          if (buf[i] === 0x55 && buf[i+1] === 0xAA && buf[i+2] === 0xEB && buf[i+3] === 0x90) { idx = i; break; }
+        }
+        if (idx < 0) {
+          // Keep at most last 3 bytes in case preamble splits across BLE packets
+          if (buf.length > 3) buf = buf.slice(-3);
+          break;
+        }
+        if (idx > 0) buf = buf.slice(idx);
+        if (buf.length < 300) break;
+        const f = buf.slice(0, 300);
+        if (jkCrc(f, 299) === f[299]) {
+          out.push(f);
+          buf = buf.slice(300);
+        } else {
+          buf.shift();
+        }
+      }
+      if (buf.length > LIMITS.maxBuffer) buf = buf.slice(-LIMITS.maxBuffer);
+      return out;
+    },
+  };
+}
+const u16le = (d, i) => d[i] | (d[i+1] << 8);
+const s16le = (d, i) => { const v = u16le(d, i); return v > 32767 ? v - 65536 : v; };
+const u32le = (d, i) => (d[i] | (d[i+1] << 8) | (d[i+2] << 16) | (d[i+3] << 24)) >>> 0;
+const s32le = (d, i) => (d[i] | (d[i+1] << 8) | (d[i+2] << 16) | (d[i+3] << 24)) | 0;
+function f32le(d, i){
+  const dv = new DataView(new Uint8Array(d.slice(i, i + 4)).buffer);
+  return dv.getFloat32(0, true);
+}
+function f64le(d, i){
+  const dv = new DataView(new Uint8Array(d.slice(i, i + 8)).buffer);
+  return dv.getFloat64(0, true);
+}
+function asciiZ(d, start, len){
+  let s = '';
+  for (let i = 0; i < len && start + i < d.length; i++) {
+    const c = d[start + i];
+    if (c === 0) break;
+    if (c >= 32 && c <= 126) s += String.fromCharCode(c);
+  }
+  return s.trim();
+}
+function jkBits(mask, n){
+  const out = [];
+  for (let i = 0; i < n; i++) if ((mask >>> i) & 1 && JK_ERRORS[i]) out.push(JK_ERRORS[i]);
+  return out;
+}
+function parseJkDeviceInfo(d){
+  if (!d || d.length < 134 || d[4] !== 0x03) return null;
+  const model = asciiZ(d, 6, 16), hw = asciiZ(d, 22, 8), sw = asciiZ(d, 30, 8), btName = asciiZ(d, 46, 16);
+  const maj = parseInt(sw, 10) || 0;
+  const ver = maj >= 11 ? 'jk02_32s' : (hw.startsWith('3.') || maj === 3) ? 'jk04' : 'jk02_24s';
+  return {model, hw, sw, btName, ver};
+}
+function parseJkCellInfo(d, verHint){
+  if (!d || d.length < 300 || d[4] !== 0x02) return null;
+  const ver = verHint || 'jk02_32s';
+  if (ver === 'jk04') {
+    const cells = [], cellRes = [];
+    let volt = 0;
+    for (let i = 0; i < 24; i++) {
+      const v = f32le(d, 6 + i * 4);
+      if (v > 0.2 && v < 6.0) { cells.push(Math.round(v * 1000)); volt += v; cellRes.push(Math.round(f32le(d, 102 + i * 4) * 1000)); }
+    }
+    const batV = f64le(d, 230);
+    return {proto:'jk', jkVer:'jk04', volt:batV > 1 ? batV : volt, amp:0, left:0, full:0, cycles:0, soc:0,
+      balCells:[], prot:0, faultProt:0, protTexts:[], fet:((d[221]&1)?1:0)|((d[221]&2)?2:0),
+      chg:!!(d[221]&1), dsg:!!(d[221]&2), count:cells.length, cells, cellRes, temps:[], tempNames:[]};
+  }
+  const is32 = ver === 'jk02_32s';
+  const off = is32 ? 16 : 0, off2 = off * 2;
+  const maxSlots = 24 + off / 2;
+  const mask = u32le(d, 54 + off);
+  const cells = [], cellRes = [];
+  for (let i = 0; i < maxSlots; i++) {
+    const mv = u16le(d, 6 + i * 2);
+    const r = u16le(d, 64 + off + i * 2);
+    const enabled = mask ? ((mask >>> i) & 1) !== 0 : mv > 0;
+    if (enabled || mv > 0) { cells.push(mv); cellRes.push(r); }
+  }
+  const tRaw = v => v === -2000 || v < LIMITS.tempMin * 10 || v > LIMITS.tempMax * 10 ? null : v / 10;
+  const temps = [], tempNames = [];
+  const mosT = tRaw(s16le(d, (is32 ? 112 : 134) + off2));
+  const t1 = tRaw(s16le(d, 130 + off2)), t2 = tRaw(s16le(d, 132 + off2));
+  if (mosT !== null) { temps.push(mosT); tempNames.push('MOS'); }
+  if (t1 !== null) { temps.push(t1); tempNames.push('T1'); }
+  if (t2 !== null) { temps.push(t2); tempNames.push('T2'); }
+  if (is32) {
+    const t3 = tRaw(s16le(d, 226 + off2)), t4 = tRaw(s16le(d, 224 + off2)), t5 = tRaw(s16le(d, 222 + off2));
+    if (t3 !== null) { temps.push(t3); tempNames.push('T3'); }
+    if (t4 !== null) { temps.push(t4); tempNames.push('T4'); }
+    if (t5 !== null) { temps.push(t5); tempNames.push('T5'); }
+  }
+  const errMask = is32 ? u32le(d, 134 + off2) : u16le(d, 136 + off2);
+  // Ignore bit 4 ("Battery is fully charged") & bit 19 ("Modify password in time") from alarms; also ignore info bits 0/18 in faultProt
+  const realMask = (errMask & ~((1 << 4) | (1 << 19))) >>> 0;
+  const faultMask = (realMask & ~((1 << 0) | (1 << 18))) >>> 0;
+  const protTexts = jkBits(realMask, is32 ? 32 : 16);
+  const chg = !!d[166 + off2], dsg = !!d[167 + off2];
+  const btCode = is32 ? d[243 + off2] : 255;
+  const batteryType = btCode === 0 ? 'lfp' : btCode === 1 ? 'nmc' : btCode === 2 ? 'lto' : null;
+  const balAction = d[140 + off2];
+  const balCells = cells.map(() => false);
+  if (balAction && cells.length > 1) {
+    let hi = 0;
+    for (let i = 1; i < cells.length; i++) if (cells[i] > cells[hi]) hi = i;
+    balCells[hi] = true;
+  }
+  return {
+    proto:'jk', jkVer:ver,
+    volt: u32le(d, 118 + off2) * 0.001,
+    amp: s32le(d, 126 + off2) * 0.001,
+    soc: d[141 + off2],
+    soh: d[158 + off2],
+    left: u32le(d, 142 + off2) * 0.001,
+    full: u32le(d, 146 + off2) * 0.001,
+    cycles: u32le(d, 150 + off2),
+    chg, dsg, fet: (chg ? 1 : 0) | (dsg ? 2 : 0),
+    prot: realMask, faultProt: faultMask, protTexts,
+    count: cells.length, cells, cellRes, balCells,
+    temps, tempNames, batteryType,
+  };
+}
+function parseJkSettings(d, verHint){
+  if (!d || d.length < 300 || d[4] !== 0x01) return null;
+  if (verHint === 'jk04') {
+    return [
+      ['Cell count', d[34] + 'S'],
+      ['Power off V', f32le(d, 38).toFixed(2) + ' V'],
+      ['Balance start V', f32le(d, 94).toFixed(3) + ' V'],
+      ['Balance trigger', f32le(d, 106).toFixed(3) + ' V'],
+      ['Max balance A', f32le(d, 110).toFixed(2) + ' A'],
+    ];
+  }
+  const out = [
+    ['Cell count', d[114] + 'S'],
+    ['Nominal capacity', (u32le(d, 130) * 0.001).toFixed(1) + ' Ah'],
+    ['Cell OVP', (u32le(d, 18) * 0.001).toFixed(3) + ' V'],
+    ['Cell OVPR', (u32le(d, 22) * 0.001).toFixed(3) + ' V'],
+    ['Cell UVP', (u32le(d, 10) * 0.001).toFixed(3) + ' V'],
+    ['Cell UVPR', (u32le(d, 14) * 0.001).toFixed(3) + ' V'],
+    ['Power off V', (u32le(d, 46) * 0.001).toFixed(3) + ' V'],
+    ['Max charge A', (u32le(d, 50) * 0.001).toFixed(1) + ' A'],
+    ['Max discharge A', (u32le(d, 62) * 0.001).toFixed(1) + ' A'],
+    ['Balance start', (u32le(d, 138) * 0.001).toFixed(3) + ' V'],
+    ['Balance trigger', (u32le(d, 26) * 0.001).toFixed(3) + ' V'],
+    ['Charge OTP', (s32le(d, 82) * 0.1).toFixed(1) + ' °C'],
+    ['Charge UTP', (s32le(d, 98) * 0.1).toFixed(1) + ' °C'],
+    ['Discharge OTP', (s32le(d, 90) * 0.1).toFixed(1) + ' °C'],
+    ['MOS OTP', (s32le(d, 106) * 0.1).toFixed(1) + ' °C'],
+  ];
+  if (verHint === 'jk02_32s') {
+    const dutp = d[296] > 127 ? d[296] - 256 : d[296];
+    out.push(['Discharge UTP', dutp + ' °C']);
+  }
+  return out;
+}
+
+/* === 3. Daly Smart BMS (A5 40/80 cmd 08 ... sum8) === */
+function dalyChecksum(f){ let s = 0; for (let i = 0; i < 12; i++) s = (s + f[i]) & 0xFF; return s; }
+function buildDalyReq(cmd, host = 0x40, data = []){
+  const f = new Array(13).fill(0);
+  f[0] = 0xA5; f[1] = host & 0xFF; f[2] = cmd & 0xFF; f[3] = 0x08;
+  for (let i = 0; i < 8 && i < data.length; i++) f[4 + i] = data[i];
+  f[12] = dalyChecksum(f);
+  return f;
+}
+function dalyMosCmd(kind, on, host = 0x40){
+  return buildDalyReq(kind === 'chg' ? 0xDA : 0xD9, host, [on ? 0x01 : 0x00]);
+}
+function makeDalyAssembler(){
+  let buf = [];
+  return {
+    reset(){ buf = []; },
+    push(bytes){
+      const out = [];
+      buf.push(...bytes);
+      for (;;) {
+        const at = buf.indexOf(0xA5);
+        if (at < 0) { buf = []; break; }
+        if (at > 0) buf = buf.slice(at);
+        if (buf.length < 13) break;
+        const f = buf.slice(0, 13);
+        if (f[3] === 0x08 && dalyChecksum(f) === f[12] && (f[1] === 0x01 || f[1] === 0x00)) {
+          out.push(f);
+          buf = buf.slice(13);
+        } else {
+          buf.shift();
+        }
+      }
+      if (buf.length > LIMITS.maxBuffer) buf = buf.slice(-LIMITS.maxBuffer);
+      return out;
+    },
+  };
+}
+const DALY_FAULTS = [
+  ['Cell volt beshi L1','Cell volt beshi L2','Cell volt kom L1','Cell volt kom L2','Pack volt beshi L1','Pack volt beshi L2','Pack volt kom L1','Pack volt kom L2'],
+  ['Chg temp beshi L1','Chg temp beshi L2','Chg temp kom L1','Chg temp kom L2','Dsg temp beshi L1','Dsg temp beshi L2','Dsg temp kom L1','Dsg temp kom L2'],
+  ['Chg current beshi L1','Chg current beshi L2','Dsg current beshi L1','Dsg current beshi L2','SOC beshi L1','SOC beshi L2','SOC kom L1','SOC kom L2'],
+  ['Cell diff beshi L1','Cell diff beshi L2','Temp diff beshi L1','Temp diff beshi L2'],
+  ['Chg MOS beshi gorom','Dsg MOS beshi gorom','Chg MOS temp error','Dsg MOS temp error','Chg MOS stuck','Dsg MOS stuck','Chg MOS open','Dsg MOS open'],
+  ['AFE chip error','Cell sensor open','Temp sensor error','EEPROM error','RTC error','Precharge error','Vehicle comm error','Internal comm error'],
+  ['Current sensor error','Main volt sensor error','Short circuit protect','Low volt no-charge']
+];
+function parseDaly98(d){
+  const texts = [];
+  let mask = 0;
+  for (let b = 0; b < DALY_FAULTS.length && b + 4 < 12; b++) {
+    const val = d[4 + b];
+    for (let bit = 0; bit < DALY_FAULTS[b].length; bit++) {
+      if (val & (1 << bit)) { texts.push(DALY_FAULTS[b][bit]); mask |= (1 << ((b * 8 + bit) % 30)); }
+    }
+  }
+  return {mask, texts};
+}
+function assembleDalyState(frames, fullCapAh){
+  const f90 = frames[0x90], f93 = frames[0x93], f94 = frames[0x94];
+  if (!f90) return null;
+  const u16 = (f, i) => (f[i] << 8) | f[i+1];
+  const u32 = (f, i) => ((f[i] << 24) | (f[i+1] << 16) | (f[i+2] << 8) | f[i+3]) >>> 0;
+  const volt = u16(f90, 4) / 10;
+  const rawI = u16(f90, 8);
+  const workState = f93 ? f93[4] : 0;
+  let amp = (rawI - 30000) / 10;
+  // Standard Daly: raw < 30000 can be chg or dsg depending on firmware; align sign with 0x93 workState when non-stationary
+  if (workState === 1 && amp < 0) amp = -amp;
+  else if (workState === 2 && amp > 0) amp = -amp;
+  const soc = u16(f90, 10) / 10;
+  const chg = f93 ? !!f93[5] : true;
+  const dsg = f93 ? !!f93[6] : true;
+  const left = f93 ? u32(f93, 8) / 1000 : 0;
+  const count = f94 ? f94[4] : 0;
+  const nTemp = f94 ? f94[5] : 0;
+  const cycles = f94 ? u16(f94, 9) : 0;
+  const cells = [];
+  if (frames[0x95] && count) {
+    const f95 = frames[0x95], base = f95[0] ? 0 : 1;
+    for (let k = 0; k < count; k++) {
+      const fr = f95[Math.floor(k / 3) + base];
+      if (!fr) break;
+      cells.push(u16(fr, 5 + (k % 3) * 2));
+    }
+  }
+  const temps = [];
+  if (frames[0x96] && nTemp) {
+    const f96 = frames[0x96], base = f96[0] ? 0 : 1;
+    for (let k = 0; k < nTemp; k++) {
+      const fr = f96[Math.floor(k / 7) + base];
+      if (!fr) break;
+      const t = fr[5 + (k % 7)] - 40;
+      temps.push(t < LIMITS.tempMin || t > LIMITS.tempMax ? null : t);
+    }
+  } else if (frames[0x92]) {
+    const f92 = frames[0x92];
+    const tHi = f92[4] - 40, tLo = f92[6] - 40;
+    temps.push(tHi, tLo);
+  }
+  const balCells = [];
+  if (frames[0x97] && count) {
+    const f97 = frames[0x97];
+    for (let i = 0; i < count; i++) {
+      const byteIdx = 4 + Math.floor(i / 8), bitIdx = i % 8;
+      balCells.push(byteIdx < 10 ? !!(f97[byteIdx] & (1 << bitIdx)) : false);
+    }
+  }
+  const fault = frames[0x98] ? parseDaly98(frames[0x98]) : {mask:0, texts:[]};
+  return {
+    proto:'daly', volt, amp, soc:Math.round(soc), left, full:fullCapAh || (soc > 5 ? left / (soc / 100) : 0),
+    cycles, chg, dsg, fet:(chg ? 1 : 0) | (dsg ? 2 : 0),
+    prot:fault.mask, faultProt:fault.mask, protTexts:fault.texts,
+    count, cells:cells.length === count ? cells : null, balCells,
+    temps, tempNames:temps.map((_, i) => 'T' + (i+1)),
+  };
+}
+function parseDalyConfig(frames){
+  const u16 = (f, i) => (f[i] << 8) | f[i+1];
+  const u32 = (f, i) => ((f[i] << 24) | (f[i+1] << 16) | (f[i+2] << 8) | f[i+3]) >>> 0;
+  const out = [];
+  if (frames[0x50]) out.push(['Rated capacity', (u32(frames[0x50], 4) / 1000).toFixed(1) + ' Ah']);
+  if (frames[0x59]) {
+    const f = frames[0x59];
+    out.push(['Cell OVP (L1 / L2)', (u16(f, 4)/1000).toFixed(3) + ' / ' + (u16(f, 6)/1000).toFixed(3) + ' V']);
+    out.push(['Cell UVP (L1 / L2)', (u16(f, 8)/1000).toFixed(3) + ' / ' + (u16(f, 10)/1000).toFixed(3) + ' V']);
+  }
+  if (frames[0x5A]) {
+    const f = frames[0x5A];
+    out.push(['Pack OVP (L1 / L2)', (u16(f, 4)/10).toFixed(1) + ' / ' + (u16(f, 6)/10).toFixed(1) + ' V']);
+    out.push(['Pack UVP (L1 / L2)', (u16(f, 8)/10).toFixed(1) + ' / ' + (u16(f, 10)/10).toFixed(1) + ' V']);
+  }
+  if (frames[0x5B]) {
+    const f = frames[0x5B];
+    out.push(['Charge OCP (L1 / L2)', (Math.abs(u16(f, 4) - 30000)/10).toFixed(1) + ' / ' + (Math.abs(u16(f, 6) - 30000)/10).toFixed(1) + ' A']);
+    out.push(['Discharge OCP (L1 / L2)', (Math.abs(u16(f, 8) - 30000)/10).toFixed(1) + ' / ' + (Math.abs(u16(f, 10) - 30000)/10).toFixed(1) + ' A']);
+  }
+  if (frames[0x5C]) {
+    const f = frames[0x5C];
+    out.push(['Chg OTP / Dsg OTP', (f[4] - 40) + ' / ' + (f[6] - 40) + ' °C']);
+    out.push(['Chg UTP / Dsg UTP', (f[8] - 40) + ' / ' + (f[10] - 40) + ' °C']);
+  }
+  if (frames[0x5E]) {
+    const f = frames[0x5E];
+    out.push(['Max Cell Diff', u16(f, 4) + ' mV']);
+    out.push(['Max Temp Diff', u16(f, 6) + ' °C']);
+  }
+  return out;
+}
+
+/* === 4. ANT BMS (New 7E A1 ... AA 55 + Old AA 55 140-byte) === */
+const ANT_CRC_R = [0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64,0,193,129,64,1,192,128,65,0,193,129,64,1,192,128,65,1,192,128,65,0,193,129,64];
+const ANT_CRC_O = [0,192,193,1,195,3,2,194,198,6,7,199,5,197,196,4,204,12,13,205,15,207,206,14,10,202,203,11,201,9,8,200,216,24,25,217,27,219,218,26,30,222,223,31,221,29,28,220,20,212,213,21,215,23,22,214,210,18,19,211,17,209,208,16,240,48,49,241,51,243,242,50,54,246,247,55,245,53,52,244,60,252,253,61,255,63,62,254,250,58,59,251,57,249,248,56,40,232,233,41,235,43,42,234,238,46,47,239,45,237,236,44,228,36,37,229,39,231,230,38,34,226,227,35,225,33,32,224,160,96,97,161,99,163,162,98,102,166,167,103,165,101,100,164,108,172,173,109,175,111,110,174,170,106,107,171,105,169,168,104,120,184,185,121,187,123,122,186,190,126,127,191,125,189,188,124,180,116,117,181,119,183,182,118,114,178,179,115,177,113,112,176,80,144,145,81,147,83,82,146,150,86,87,151,85,149,148,84,156,92,93,157,95,159,158,94,90,154,155,91,153,89,88,152,136,72,73,137,75,139,138,74,78,142,143,79,141,77,76,140,68,132,133,69,135,71,70,134,130,66,67,131,65,129,128,64];
+function antCrc16(buf, start, len){
+  let s = 0xFF, n = 0xFF;
+  for (let c = 0; c < len; c++) {
+    const i = (s ^ buf[start + c]) & 0xFF;
+    s = (n ^ ANT_CRC_R[i]) & 0xFF;
+    n = ANT_CRC_O[i];
+  }
+  return ((s << 8) | n) & 0xFFFF;
+}
+function buildAntFrame(cmd, addr, len, data = []){
+  const f = [0x7E, 0xA1, cmd & 0xFF, addr & 0xFF, (addr >> 8) & 0xFF, len & 0xFF, ...data.slice(0, len)];
+  while (f.length < 6 + (data.length ? len : 0)) f.push(0);
+  const crc = antCrc16(f, 1, 5 + (data.length ? len : 0));
+  f.push((crc >> 8) & 0xFF, crc & 0xFF, 0xAA, 0x55);
+  return f;
+}
+function buildAntAuth(pwd){
+  const p = String(pwd || '123456789abc');
+  const bytes = Array.from(p, c => c.charCodeAt(0) & 0xFF);
+  return buildAntFrame(0x23, 0x016A, bytes.length, bytes);
+}
+function antMosCmd(kind, on){
+  const addr = kind === 'chg' ? (on ? 0x0006 : 0x0004) : kind === 'dsg' ? (on ? 0x0003 : 0x0001) : (on ? 0x000D : 0x000E);
+  return buildAntFrame(0x51, addr, 0);
+}
+const ANT_PROT = [
+  'Cell type','Cell volt beshi','Cell volt beshi L2','Pack volt beshi','Cell volt kom','Cell volt kom L2',
+  'Pack volt kom','Cell diff beshi','Chg temp beshi','Dsg temp beshi','MOS temp beshi','Chg temp kom','Dsg temp kom',
+  'Chg current beshi','Dsg current beshi','Dsg current beshi L2','Short circuit'
+];
+function makeAntAssembler(){
+  let buf = [];
+  return {
+    reset(){ buf = []; },
+    push(bytes){
+      const out = [];
+      buf.push(...bytes);
+      for (;;) {
+        const atNew = (() => {
+          for (let i = 0; i <= buf.length - 2; i++) if (buf[i] === 0x7E && buf[i+1] === 0xA1) return i;
+          return -1;
+        })();
+        const atOld = (() => {
+          for (let i = 0; i <= buf.length - 4; i++) if (buf[i] === 0xAA && buf[i+1] === 0x55 && buf[i+2] === 0xAA && buf[i+3] === 0xFF) return i;
+          return -1;
+        })();
+        if (atNew < 0 && atOld < 0) { if (buf.length > 3) buf = buf.slice(-3); break; }
+        if (atOld >= 0 && (atNew < 0 || atOld < atNew)) {
+          if (atOld > 0) buf = buf.slice(atOld);
+          if (buf.length < 140) break;
+          const f = buf.slice(0, 140);
+          let sum = 0;
+          for (let i = 4; i < 138; i++) sum = (sum + f[i]) & 0xFFFF;
+          if (sum === ((f[138] << 8) | f[139])) { out.push(f); buf = buf.slice(140); continue; }
+          buf.shift(); continue;
+        }
+        if (atNew > 0) buf = buf.slice(atNew);
+        if (buf.length < 10) break;
+        const cmd = buf[2];
+        if (cmd < 16) {
+          if (buf[8] === 0xAA && buf[9] === 0x55 && antCrc16(buf, 1, 5) === ((buf[6] << 8) | buf[7])) {
+            out.push(buf.slice(0, 10)); buf = buf.slice(10); continue;
+          }
+          buf.shift(); continue;
+        }
+        const r = buf[5];
+        if (r > 230) { buf.shift(); continue; }
+        if (buf.length < 10 + r) break;
+        if (buf[8 + r] === 0xAA && buf[9 + r] === 0x55) {
+          if (antCrc16(buf, 1, 5 + r) === ((buf[6 + r] << 8) | buf[7 + r])) {
+            out.push(buf.slice(0, 10 + r)); buf = buf.slice(10 + r); continue;
+          }
+          buf.shift(); continue;
+        }
+        if (buf.length < 12 + r) break;
+        const h = buf[11 + r], total = 16 + r + h;
+        if (buf.length < total) break;
+        if (buf[total - 2] === 0xAA && buf[total - 1] === 0x55 &&
+            antCrc16(buf, 1, 5 + r) === ((buf[6 + r] << 8) | buf[7 + r]) &&
+            antCrc16(buf, 8 + r, 4 + h) === ((buf[total - 4] << 8) | buf[total - 3])) {
+          out.push(buf.slice(0, 8 + r).concat([0xAA, 0x55]));
+          buf = buf.slice(total); continue;
+        }
+        buf.shift();
+      }
+      if (buf.length > LIMITS.maxBuffer) buf = buf.slice(-LIMITS.maxBuffer);
+      return out;
+    },
+  };
+}
+function parseAntFrame(d){
+  if (!d || d.length < 10) return null;
+  if (d[0] === 0xAA && d[1] === 0x55 && d.length >= 140) {
+    const u16be = i => (d[i] << 8) | d[i+1];
+    const s16be = i => { const v = u16be(i); return v > 32767 ? v - 65536 : v; };
+    const u32be = i => ((d[i] << 24) | (d[i+1] << 16) | (d[i+2] << 8) | d[i+3]) >>> 0;
+    const s32be = i => (d[i] << 24) | (d[i+1] << 16) | (d[i+2] << 8) | d[i+3];
+    const count = Math.min(32, d[123] || 0);
+    const cells = [];
+    for (let i = 0; i < count; i++) cells.push(u16be(6 + i * 2));
+    const temps = [s16be(91), s16be(93), s16be(95), s16be(97), s16be(99), s16be(101)].filter(t => t >= LIMITS.tempMin && t <= LIMITS.tempMax);
+    const chg = d[103] === 1, dsg = d[104] === 1;
+    return {
+      proto:'ant', antVer:'old', volt:u16be(4) / 10, amp:s32be(70) / 10, soc:d[74],
+      full:u32be(75) / 1e6, left:u32be(79) / 1e6, cycles:0,
+      chg, dsg, fet:(chg ? 1 : 0) | (dsg ? 2 : 0),
+      prot:0, faultProt:0, protTexts:[], count, cells, balCells:cells.map(() => false),
+      temps, tempNames:temps.map((_, i) => i === 0 ? 'MOS' : i === 1 ? 'BAL' : 'T' + (i - 1)),
+    };
+  }
+  if (d[0] !== 0x7E || d[1] !== 0xA1 || d[2] !== 0x11) return null;
+  const nT = d[8], nC = d[9];
+  if (nT > 6 || nC > 32 || d.length < 112 + 2 * (nT + nC)) return null;
+  const cells = [];
+  for (let i = 0; i < nC; i++) cells.push(u16le(d, 34 + i * 2));
+  const off = nC * 2;
+  const temps = [], tempNames = [];
+  for (let i = 0; i < nT; i++) {
+    const t = s16le(d, 34 + off + i * 2);
+    temps.push(t < LIMITS.tempMin || t > LIMITS.tempMax ? null : t);
+    tempNames.push('T' + (i + 1));
+  }
+  const offT = off + nT * 2;
+  const mosT = s16le(d, 34 + offT), balT = s16le(d, 36 + offT);
+  if (mosT >= LIMITS.tempMin && mosT <= LIMITS.tempMax) { temps.unshift(mosT); tempNames.unshift('MOS'); }
+  if (balT >= LIMITS.tempMin && balT <= LIMITS.tempMax) { temps.push(balT); tempNames.push('BAL'); }
+  const volt = u16le(d, 38 + offT) / 100;
+  let amp = s16le(d, 40 + offT) / 10;
+  const sysState = d[7];
+  if (sysState === 2 && amp < 0) amp = -amp;
+  else if ((sysState === 3 || sysState === 4) && amp > 0) amp = -amp;
+  const soc = u16le(d, 42 + offT);
+  const soh = u16le(d, 44 + offT);
+  const dsgSt = d[46 + offT], chgSt = d[47 + offT];
+  const chg = chgSt === 1, dsg = dsgSt === 1;
+  const full = u32le(d, 50 + offT) / 1e6, left = u32le(d, 54 + offT) / 1e6;
+  const balMask = u32le(d, 70 + offT);
+  const bt = u16le(d, 94 + offT);
+  const batteryType = bt === 0xFAF1 ? 'nmc' : bt === 0xFAF2 ? 'lfp' : bt === 0xFAF3 ? 'lto' : null;
+  const protMask = u32le(d, 10);
+  const faultBits = protMask & 0x1FFFF; // bits 0..16 are real protections (17..24 are manual MOS off)
+  const protTexts = [];
+  for (let i = 0; i < ANT_PROT.length; i++) if ((faultBits >>> i) & 1) protTexts.push(ANT_PROT[i]);
+  return {
+    proto:'ant', antVer:'new', volt, amp, soc, soh, left, full, cycles:0,
+    chg, dsg, fet:(chg ? 1 : 0) | (dsg ? 2 : 0),
+    prot:protMask, faultProt:faultBits, protTexts,
+    count:nC, cells, balCells:balArrayFromMask(balMask, nC),
+    temps, tempNames, batteryType,
+  };
+}
+function parseAntSettings(blocks){
+  const vals = {};
+  for (const d of blocks) {
+    if (!d || d[0] !== 0x7E || d[1] !== 0xA1 || d[2] !== 0x12) continue;
+    const addr = d[3] | (d[4] << 8), len = d[5];
+    for (let i = 0; i + 1 < len; i += 2) {
+      const v = d[6 + i] | (d[7 + i] << 8);
+      if (v !== 0xFFFF) vals[addr + i] = v;
+    }
+  }
+  const map = [
+    [0x00, 'Cell OVP', 0.001, 'V'], [0x02, 'Cell OVPR', 0.001, 'V'],
+    [0x08, 'Pack OVP', 0.1, 'V'], [0x0C, 'Cell UVP', 0.001, 'V'],
+    [0x0E, 'Cell UVPR', 0.001, 'V'], [0x14, 'Pack UVP', 0.1, 'V'],
+    [0x68, 'Charge OCP', 0.1, 'A'], [0x6C, 'Discharge OCP', 0.1, 'A'],
+    [0x8E, 'Balance start', 0.001, 'V'], [0x90, 'Balance diff', 0.001, 'V'],
+    [0x9A, 'Cell count', 1, 'S'],
+  ];
+  const out = [];
+  for (const [a, name, sc, unit] of map) if (vals[a] != null) out.push([name, (vals[a] * sc).toFixed(sc < 0.01 ? 3 : sc < 1 ? 1 : 0) + ' ' + unit]);
+  return out;
+}
+
+/* === 5. Safety, Alarms, Analysis & Cell Sag === */
+function switchBlock(kind, rows, basic, t){
+  const newest = rows[rows.length-1];
+  if (!basic || !newest || t - newest.t > 3000) return 'Live data nai. Age connect koro.';
+  const fault = basic.faultProt != null ? basic.faultProt : (basic.prot & ~SOFT_LOCK);
+  if (kind === 'on') return fault ? 'BMS protection ache, age karon thik koro.' : '';
+  return newest.a >= LIMITS.stillAmp ? 'Charge hocche. Age charger khulo.' : '';
+}
+
+function evalAlarms(sample, prevState, lim){
+  const L = lim || LIMITS;
   const prev = prevState || {}, state = {}, active = [];
-  // want: true = trigger, false = clear, null = between the two levels,
-  // undefined = data missing, so nothing changes (missing data must never clear an alarm).
-  // calm = text while the alarm is still on but the value is back inside the limit.
-  const step = (id, level, want, text, need = LIMITS.samples, needOff = need, calm = '') => {
+  const step = (id, level, want, text, need = L.samples, needOff = need, calm = '') => {
     const a = Object.assign({on:false, hits:0, text:''}, prev[id]);
     if (want !== undefined) {
-      // To trigger, a reading between the levels keeps the count (3.700, 3.650, 3.700 is an alarm).
-      // To clear, it starts the count again.
       if (want === a.on || (want === null && a.on)) a.hits = 0;
       else if (want !== null && ++a.hits >= (want ? need : needOff)) { a.on = want; a.hits = 0; }
       if (a.on && want === true) a.text = text;
@@ -367,40 +1052,41 @@ function evalAlarms(sample, prevState){
     state[id] = a;
     if (a.on) active.push({id, level, text:a.text});
   };
-  // on = trigger reached, off = clear level reached
   const pick = (on, off) => on ? true : off ? false : null;
 
-  const c = sample.cells, L = LIMITS, basic = sample.volt !== undefined;
-  const max = c ? Math.max(...c) : 0, min = c ? Math.min(...c) : 0;
+  const c = sample.cells, basic = sample.volt !== undefined;
+  const max = c && c.length ? Math.max(...c) : 0, min = c && c.length ? Math.min(...c) : 0;
   const n = state.n = sample.count || (c ? c.length : prev.n);
   const pack = basic ? Math.round(sample.volt * 100) * 10 : 0;
   const temps = sample.temps || [], known = temps.filter(t => t !== null), broken = known.length < temps.length;
-  const top = Math.max(...known), low = Math.min(...known), charging = basic && mode(sample.amp) === 'chg';
+  const top = known.length ? Math.max(...known) : 0, low = known.length ? Math.min(...known) : 0;
+  const charging = basic && mode(sample.amp) === 'chg';
 
   step('cellhi', 'red', c ? pick(max > L.cellHi, max <= L.cellHiClear) : undefined,
-    c && 'Cell ' + (c.indexOf(max) + 1) + ' ' + volts(max) + 'V: 3.65V par. Charger khulo.', L.samples, L.samples,
-    'Cell ekhon ' + volts(max) + 'V, age 3.65V par korechilo. Charger khulo.');
+    c && 'Cell ' + (c.indexOf(max) + 1) + ' ' + volts(max) + 'V: ' + volts(L.cellHi) + 'V par. Charger khulo.', L.samples, L.samples,
+    c ? 'Cell ekhon ' + volts(max) + 'V, age ' + volts(L.cellHi) + 'V par korechilo. Charger khulo.' : '');
   step('packhi', 'red', basic && n ? pick(pack > n * L.cellHi, pack <= n * L.cellHiClear) : undefined,
     basic && 'Pack ' + sample.volt.toFixed(2) + 'V: beshi. Charger khulo.', L.samples, L.samples,
     basic && 'Pack ekhon ' + sample.volt.toFixed(2) + 'V, age beshi chilo. Charger khulo.');
   step('celllo', 'red', c ? pick(min < L.cellLo, min >= L.cellLoClear) : undefined,
     c && 'Cell ' + (c.indexOf(min) + 1) + ' ' + volts(min) + 'V: khub kom. Load bondho koro.', L.samples, L.samples,
-    'Cell ekhon ' + volts(min) + 'V, age khub kom chilo. Load bondho rakho.');
+    c ? 'Cell ekhon ' + volts(min) + 'V, age khub kom chilo. Load bondho rakho.' : '');
   step('packlo', 'red', basic && n ? pick(pack < n * L.cellLo, pack >= n * L.cellLoClear) : undefined,
     basic && 'Pack ' + sample.volt.toFixed(2) + 'V: khub kom. Load bondho koro.', L.samples, L.samples,
     basic && 'Pack ekhon ' + sample.volt.toFixed(2) + 'V, age khub kom chilo. Load bondho rakho.');
-  // A sensor that stops working is missing data: it may not clear a hot/cold alarm.
-  step('hot', 'red', top > L.hot ? true : broken || !known.length ? undefined : pick(false, top <= L.hotClear),
-    'Temp ' + top.toFixed(1) + '°C: beshi gorom.', L.samples, L.samples, 'Temp ekhon ' + top.toFixed(1) + '°C, age 45°C par korechilo.');
-  step('cold', 'red', !basic ? undefined : !charging ? false : low < L.cold ? true : broken || !known.length ? undefined : pick(false, low >= L.coldClear),
-    '0°C-er niche charge hocche. Charger khulo.');
-  const fault = basic ? sample.prot & ~SOFT_LOCK : 0;     // "switched off by the user" is shown elsewhere
-  step('prot', 'red', basic ? fault !== 0 : undefined, 'BMS protection: ' + protWords(fault).join(', '), 1);
+  step('hot', 'red', known.length && top > L.hot ? true : broken || !known.length ? undefined : pick(false, top <= L.hotClear),
+    'Temp ' + top.toFixed(1) + '°C: beshi gorom.', L.samples, L.samples,
+    known.length ? 'Temp ekhon ' + top.toFixed(1) + '°C, age ' + L.hot + '°C par korechilo.' : '');
+  step('cold', 'red', !basic ? undefined : !charging ? false : known.length && low < L.cold ? true : broken || !known.length ? undefined : pick(false, low >= L.coldClear),
+    L.cold + '°C-er niche charge hocche. Charger khulo.');
+  const fault = basic ? (sample.faultProt != null ? sample.faultProt : (sample.prot & ~SOFT_LOCK)) : 0;
+  const faultDesc = sample.protTexts && sample.protTexts.length ? sample.protTexts.join(', ') : protWords(fault).join(', ');
+  step('prot', 'red', basic ? fault !== 0 : undefined, 'BMS protection: ' + (faultDesc || 'Active'), 1);
   step('diff', 'warn', c ? pick(max - min > L.diff, max - min <= L.diffClear) : undefined,
-    'Cell difference ' + volts(max - min) + 'V: 0.1V-er beshi.', L.samples, L.samples, 'Cell difference ekhon ' + volts(max - min) + 'V, age 0.1V par korechilo.');
+    'Cell difference ' + volts(max - min) + 'V: ' + volts(L.diff) + 'V-er beshi.', L.samples, L.samples,
+    c ? 'Cell difference ekhon ' + volts(max - min) + 'V, age ' + volts(L.diff) + 'V par korechilo.' : '');
   step('tempbad', 'warn', basic && temps.length ? broken : undefined, 'Sensor noshto ba khub gorom, haat na diye check koro.');
   step('nocells', 'warn', c === undefined ? undefined : c === null, 'Cell data asche na, cell alarm kaj korche na.', L.samples, 1);
-  // The user's own limits (empty = off). They come after the fixed alarms and can never switch those off.
   const u = sample.user || {}, isChg = sample.amp !== undefined && mode(sample.amp) === 'chg';
   step('ucell', 'warn', !u.cell ? false : c ? isChg && max >= u.cell ? true : pick(false, !isChg || max < u.cell - 30) : undefined,
     'Tomar limit: cell ' + volts(max) + 'V hoyeche. Charger khulte paro.');
@@ -411,19 +1097,18 @@ function evalAlarms(sample, prevState){
     basic && 'Load ekhon ' + Math.abs(sample.amp).toFixed(1) + 'A, age tomar limit par korechilo.');
   return {active, state};
 }
-// Reads a typed limit. '' = off (null), wrong = NaN. Bangla digits and a comma are fine.
+
 function readLimit(text, min, max){
   const t = String(text).trim().replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(',', '.');
   if (!t) return null;
   const v = /^\d+(\.\d+)?$/.test(t) ? +t : NaN;
   return v >= min && v <= max ? v : NaN;
 }
-// How far each cell is from the average of its own sample, in mV, averaged over rows. null = no cells.
 function cellOffsets(rows){
   let n = 0, sum = null;
   for (const r of rows) {
     const c = r.cells;
-    if (!c || sum && sum.length !== c.length) continue;
+    if (!c || (sum && sum.length !== c.length)) continue;
     if (!sum) sum = c.map(() => 0);
     const avg = c.reduce((x, y) => x + y, 0) / c.length;
     for (let i = 0; i < c.length; i++) sum[i] += c[i] - avg;
@@ -431,58 +1116,45 @@ function cellOffsets(rows){
   }
   return n ? {n, off:sum.map(x => x / n)} : null;
 }
-// Parts of the cell chart: rows with cells, cut at gaps, thinned to about max rows in total.
 function cellParts(rows, max){
   const good = rows.filter(r => r.cells), every = Math.max(1, Math.ceil(good.length / max));
   return segments(good).map(s => s.filter((r, i) => i % every === 0 || i === s.length - 1));
 }
 
-// since = when the battery came to rest (null = not at rest).
 function restStep(state, amp, t){
   if (Math.abs(amp) >= LIMITS.restAmp) return {since:null, last:t};
   const goOn = state && state.since != null && t >= state.last && t - state.last <= LIMITS.gapMs;
   return {since: goOn ? state.since : t, last:t};
 }
-// LFP voltage is nearly flat, so voltage only tells a wide % range.
-function socBand(avgMv){
-  if (avgMv < 3000) return [0, 10];
-  if (avgMv < 3200) return [0, 20];
-  if (avgMv < 3250) return [10, 35];
-  if (avgMv < 3290) return [20, 60];
-  if (avgMv < 3320) return [35, 80];
-  if (avgMv < 3345) return [55, 100];
+function socBand(avgMv, chem){
+  const bands = (CHEM_PRESETS[chem] || CHEM_PRESETS.lfp).band;
+  for (const [mv, lo, hi] of bands) if (avgMv < mv) return [lo, hi];
   return [80, 100];
 }
-function socCheck(soc, avgMv, mode, restMs){
-  const [lo, hi] = socBand(avgMv);
+function socCheck(soc, avgMv, modeName, restMs, chem){
+  const [lo, hi] = socBand(avgMv, chem);
   const over = soc > hi + LIMITS.socSlack, under = soc < lo - LIMITS.socSlack;
   let result = 'unknown';
   if (restMs >= LIMITS.restMs) result = over || under ? 'bad' : 'ok';
-  // Charging lifts the voltage and discharging lowers it, so only one side means something.
-  else if ((mode === 'chg' && over) || (mode === 'dsg' && under)) result = 'doubt';
+  else if ((modeName === 'chg' && over) || (modeName === 'dsg' && under)) result = 'doubt';
   return {result, lo, hi};
 }
-// Do we trust the BMS %? Only a rest check can say yes. Doubt stays until the next good rest check.
-// bad = the last failed rest check, for the notice.
 function trustStep(trust, check){
   if (check.result === 'ok') return {ok:true, bad:null};
   if (check.result === 'bad') return {ok:false, bad:check};
   return check.result === 'doubt' ? {ok:false, bad:trust.bad} : trust;
 }
-// Mean current of the last minute, or null when there is less than 30 s of it.
-// It goes back only as far as the battery did the same thing (charge or discharge) without a gap.
 function meanAmp(rows){
-  const end = rows[rows.length-1], now = mode(end.a);
-  if (now === 'idle') return null;
+  const end = rows[rows.length-1], nowMode = mode(end.a);
+  if (nowMode === 'idle') return null;
   let sum = 0, n = 0, first = end;
   for (let i = rows.length - 1; i >= 0; i--) {
     const r = rows[i];
-    if (mode(r.a) !== now || end.t - r.t > LIMITS.etaWindowMs || first.t - r.t > LIMITS.gapMs) break;
+    if (mode(r.a) !== nowMode || end.t - r.t > LIMITS.etaWindowMs || first.t - r.t > LIMITS.gapMs) break;
     sum += r.a; n++; first = r;
   }
   return end.t - first.t >= LIMITS.etaMinMs ? sum / n : null;
 }
-// null = show nothing. hours = null means "we do not trust the BMS %".
 function eta(sample, ampAvg, trusted){
   if (ampAvg == null || Math.abs(ampAvg) < LIMITS.etaAmp || !(sample.full > 0)) return null;
   if (!trusted) return {hours:null, text:'Hishab kora jacche na (BMS % thik na-o hote pare)'};
@@ -495,8 +1167,50 @@ function eta(sample, ampAvg, trusted){
   return {hours, text};
 }
 
-// Time for ages and waiting. mono (performance.now) ignores clock changes but can stop while the phone
-// sleeps, so a big jump of the wall clock counts as slept time. It never goes back.
+function newPeaks(){ return {maxV:-Infinity, minV:Infinity, maxChgA:0, maxDsgA:0, maxW:0, maxDiff:0}; }
+function updatePeaks(p, v, a, cells){
+  const out = Object.assign({}, p || newPeaks());
+  if (v > out.maxV) out.maxV = v;
+  if (v < out.minV) out.minV = v;
+  if (a > out.maxChgA) out.maxChgA = a;
+  if (-a > out.maxDsgA) out.maxDsgA = -a;
+  const w = Math.abs(v * a);
+  if (w > out.maxW) out.maxW = w;
+  if (cells && cells.length) {
+    const d = Math.max(...cells) - Math.min(...cells);
+    if (d > out.maxDiff) out.maxDiff = d;
+  }
+  return out;
+}
+
+function newSag(){ return {restRel:null, restN:0, worstDrop:null, worstAmp:0, samples:0}; }
+function updateSag(sag, amp, cells){
+  if (!cells || !cells.length) return sag;
+  const out = Object.assign({}, sag || newSag());
+  const avg = cells.reduce((x, y) => x + y, 0) / cells.length;
+  const rel = cells.map(c => c - avg); // relative to pack average (removes SOC drift)
+  if (Math.abs(amp) <= LIMITS.sagRestAmp) {
+    if (!out.restRel || out.restRel.length !== rel.length) {
+      out.restRel = rel; out.restN = 1;
+    } else {
+      out.restRel = out.restRel.map((x, i) => x + (rel[i] - x) / Math.min(out.restN + 1, 20));
+      out.restN++;
+    }
+  } else if (amp <= -LIMITS.sagLoadAmp) {
+    const base = out.restRel && out.restRel.length === rel.length ? out.restRel : rel.map(() => 0);
+    // Positive sag means cell dropped MORE than pack average under load
+    const drop = rel.map((r, i) => base[i] - r);
+    if (!out.worstDrop || out.worstDrop.length !== drop.length) {
+      out.worstDrop = drop; out.worstAmp = -amp; out.samples = 1;
+    } else {
+      out.worstDrop = out.worstDrop.map((w, i) => Math.max(w, drop[i]));
+      out.worstAmp = Math.max(out.worstAmp, -amp);
+      out.samples++;
+    }
+  }
+  return out;
+}
+
 function clockStep(c, mono, wall){
   const dm = mono - c.mono, dw = wall - c.wall;
   return {t: c.t + (dw - dm > 1000 ? dw : dm), mono, wall};
@@ -505,15 +1219,13 @@ function ageText(ms){
   const s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60);
   return s < 60 ? s + ' sec' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' ghonta ' + (m % 60) + ' min';
 }
-
-// Adds the charge between two samples {t,v,a}. In and out are kept apart.
 function countStep(c, prev, cur){
   const dt = prev ? cur.t - prev.t : 0;
   if (dt <= 0 || dt > LIMITS.gapMs) return c;
   const out = Object.assign({}, c), h = dt / 3600000;
   const add = (a, w) => { if (a > 0) { out.inAh += a; out.inWh += w; } else { out.outAh -= a; out.outWh -= w; } };
   const p0 = prev.v * prev.a, p1 = cur.v * cur.a;
-  if (prev.a * cur.a < 0) {                    // current changed direction: two triangles
+  if (prev.a * cur.a < 0) {
     const f = prev.a / (prev.a - cur.a);
     add(prev.a / 2 * h * f, p0 / 2 * h * f);
     add(cur.a / 2 * h * (1 - f), p1 / 2 * h * (1 - f));
@@ -524,18 +1236,17 @@ const newCounter = () => ({inAh:0, outAh:0, inWh:0, outWh:0});
 
 function toCsv(rows){
   let nt = 0, nc = 0;
-  for (const r of rows) { nt = Math.max(nt, r.temps.length); nc = Math.max(nc, r.cells ? r.cells.length : 0); }
+  for (const r of rows) { nt = Math.max(nt, (r.temps || []).length); nc = Math.max(nc, r.cells ? r.cells.length : 0); }
   const seq = (n, f) => Array.from({length:n}, (_, i) => f(i));
   const lines = [['time_iso','source','pack_v','current_a','power_w','bms_soc', ...seq(nt, i => 'temp' + (i+1)),
     'prot_hex','charge_mos','discharge_mos', ...seq(nc, i => 'cell' + (i+1))]];
   for (const r of rows) lines.push([new Date(r.wall).toISOString(), r.source, r.v.toFixed(2), r.a.toFixed(2),
-    (r.v * r.a).toFixed(1), r.soc, ...seq(nt, i => r.temps[i] == null ? '' : r.temps[i].toFixed(1)),
-    '0x' + r.prot.toString(16).toUpperCase().padStart(4, '0'), r.fet & 1 ? 1 : 0, r.fet & 2 ? 1 : 0,
+    (r.v * r.a).toFixed(1), r.soc, ...seq(nt, i => (r.temps && r.temps[i] != null) ? r.temps[i].toFixed(1) : ''),
+    '0x' + (r.prot || 0).toString(16).toUpperCase().padStart(4, '0'), r.fet & 1 ? 1 : 0, r.fet & 2 ? 1 : 0,
     ...seq(nc, i => r.cells && r.cells[i] != null ? volts(r.cells[i]) : '')]);
   return lines.map(l => l.join(',')).join('\r\n') + '\r\n';
 }
 
-// Cut the line where data is missing. Must run before downsample, which makes its own wide steps.
 function segments(points){
   const out = [];
   points.forEach((p, i) => {
@@ -545,7 +1256,6 @@ function segments(points){
   });
   return out;
 }
-// points {t,y}: keep the lowest and highest of each of n time slots, so spikes stay visible.
 function downsample(points, n){
   n = Math.max(1, Math.floor(n));
   if (points.length <= 2 * n) return points.slice();
@@ -563,20 +1273,18 @@ function downsample(points, n){
   flush();
   return out;
 }
-// Seconds to wait before reconnect attempt n (1, 2, 3...).
 function backoff(n){ return [1, 2, 5, 10][Math.max(0, Math.min(n - 1, 3))]; }
 
-// Fake data for the demo, t in seconds, repeating every 60 s. Returns the data part of replies 03 and 04.
 function demoSample(t){
   const s = ((t % 60) + 60) % 60, alarm = s >= 54;
   const amp = s < 20 || alarm ? 10 : s < 30 ? 0 : -15;
   const base = alarm ? 3600 : amp > 0 ? 3335 : amp < 0 ? 3270 : 3305;
-  const cells = Array.from({length:24}, (_, i) => base + Math.round(4 * Math.sin(i * 1.7 + s / 9)));
+  const cells = Array.from({length:24}, (_, i) => base + Math.round(4 * Math.sin(i * 1.7 + s / 9)) - (amp < 0 && i === 6 ? 45 : 0));
   if (alarm) cells[6] = 3660;
   const b = v => [(v >> 8) & 0xFF, v & 0xFF];
   const pack = Math.round(cells.reduce((x, y) => x + y, 0) / 10);
-  const basic = [...b(pack), ...b(amp * 100), ...b(2400), ...b(4000), ...b(12), 0, 0,
-    ...b(alarm ? 1 << 6 : 0), 0, 0, 0, 0, 0x20, 60, 3, 24, 2,
+  const basic = [...b(pack), ...b(amp * 100), ...b(2400), ...b(4000), ...b(12),
+    0, 0, 0, 0, 0, 0, ...b(alarm ? 1 : 0), 0x20, 60, 3, 24, 2,
     ...b(2731 + 290 + Math.round(5 * Math.sin(s / 10))), ...b(2731 + 284)];
   return {basic, cells:cells.flatMap(b)};
 }
@@ -585,38 +1293,141 @@ function demoSample(t){
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
   const two = (n, w = 2) => String(n).padStart(w, '0');
   const clock = t => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); };
-  // Some browsers block storage on file pages. The page must work without it.
   const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
   let steady = {t:0, mono:performance.now(), wall:Date.now()};
   const now = () => (steady = clockStep(steady, performance.now(), Date.now())).t;
 
-  let state = 'idle', stateText = '', changedAt = -Infinity;
-  let gen = 0;          // goes up on every start/stop; an old loop sees the change and ends
-  let link = null;      // current Bluetooth connection
-  let goodId = null;    // device that has given at least one valid reply
-  let dataId = null;    // device whose data is on screen ('demo' for the demo)
-  // rows[].t is steady time, rows[].wall is the clock time for the chart and CSV.
-  // last = newest reply 03. shown = newest good cells {cells, t}; cellsLost = the reply after them failed.
-  let rows, last, shown, cellsLost, counter, hadGap, alarms, alarmState, rest, trust, unsaved, lossBeeped, goodSince, gaps, alarmLog;
-  let user = {};        // the user's own limits: {cell mV, soc, amp}
+  const uuid = short => '0000' + short + '-0000-1000-8000-00805f9b34fb';
+  const ALL_SERVICES = [uuid('ff00'), uuid('ffe0'), uuid('fff0')];
+  const ASK = [
+    {acceptAllDevices:true, optionalServices:ALL_SERVICES},
+    {filters:[{services:[uuid('ff00')]}, {services:[uuid('ffe0')]}, {services:[uuid('fff0')]}], optionalServices:ALL_SERVICES},
+    {acceptAllDevices:true, optionalServices:[0xFF00, 0xFFE0, 0xFFF0]},
+  ];
+  let askWay = 0;
 
-  function clearData(){
-    rows = []; last = shown = null; cellsLost = false; counter = newCounter(); hadGap = false;
-    gaps = {n:0, ms:0, ah:0}; alarmLog = [];
-    alarms = []; alarmState = {}; rest = null; trust = {ok:false, bad:null};
-    unsaved = false; lossBeeped = false; goodSince = 0;
-    showAlarmLog();
+  /* --- IndexedDB persistence for battery profiles & session history --- */
+  const DB_NAME = 'bms-monitor-v2';
+  let dbPromise = null;
+  function openDB(){
+    if (dbPromise) return dbPromise;
+    if (!window.indexedDB) return Promise.resolve(null);
+    dbPromise = new Promise(res => {
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('profiles')) db.createObjectStore('profiles', {keyPath:'id'});
+          if (!db.objectStoreNames.contains('sessions')) db.createObjectStore('sessions', {keyPath:'id'});
+        };
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return dbPromise;
   }
-  // Starting something else wipes the data, so ask when real rows are not saved yet.
-  const okToClear = () => !unsaved || confirm('Ager data CSV kora hoy nai, muche jabe. Muchbo?');
+  async function idbAll(store){
+    const db = await openDB();
+    if (!db) return [];
+    return new Promise(res => {
+      try {
+        const tx = db.transaction(store, 'readonly'), req = tx.objectStore(store).getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => res([]);
+      } catch (e) { res([]); }
+    });
+  }
+  async function idbPut(store, val){
+    const db = await openDB();
+    if (!db) return;
+    try { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(val); } catch (e) {}
+  }
+  async function idbDel(store, key){
+    const db = await openDB();
+    if (!db) return;
+    try { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).delete(key); } catch (e) {}
+  }
+
+  /* --- Multi-battery state --- */
+  const slots = new Map(); // id -> battery slot object
+  const devices = new Map(); // dev.id -> BluetoothDevice (runtime handle)
+  let activeId = null;
+  let user = {};
+  let logRows = [];
+  let savedSessions = [];
+
+  function makeSlot(id, meta = {}){
+    return {
+      id,
+      name: meta.name || 'Battery',
+      proto: meta.proto || 'auto',       // configured: auto | jbd | jk | daly | ant
+      detectedProto: meta.detectedProto || '', // actual detected protocol
+      jkVer: meta.jkVer || '',
+      antVer: meta.antVer || '',
+      dalyHost: meta.dalyHost || 0x40,
+      chem: meta.chem || 'auto',         // auto | lfp | nmc | lto | custom
+      inferredChem: 'lfp',
+      customLim: meta.customLim || {cellHi:3650, cellLo:2800},
+      invertAmp: !!meta.invertAmp,
+      password: meta.password || '',
+      mac: meta.mac || '',
+      model: meta.model || '',
+      state: 'idle', stateText: '', changedAt: -Infinity,
+      gen: 0, link: null, goodId: null,
+      rows: [], last: null, shown: null, cellsLost: false,
+      counter: newCounter(), hadGap: false, gaps: {n:0, ms:0, ah:0},
+      peaks: newPeaks(), sag: newSag(),
+      alarmLog: [], alarms: [], alarmState: {},
+      rest: null, trust: {ok:false, bad:null},
+      unsaved: false, lossBeeped: false, goodSince: 0,
+      order: null, sw: {step:'', kind:'off', at:0, note:''},
+      config: null, sessionId: null, lastSavedAt: 0,
+    };
+  }
+  function active(){ return activeId && slots.get(activeId); }
+  function slotLimits(s){
+    const ch = s.chem === 'auto' ? s.inferredChem : s.chem;
+    return getLimits(ch, s.customLim);
+  }
+  function profileRecord(x){
+    return {
+      id:x.id, name:x.name, proto:x.proto, detectedProto:x.detectedProto, jkVer:x.jkVer,
+      antVer:x.antVer, dalyHost:x.dalyHost, chem:x.chem, customLim:x.customLim,
+      invertAmp:x.invertAmp, password:x.password, mac:x.mac, model:x.model
+    };
+  }
+  const isDemoId = id => id === 'demo' || id === 'demo2';
+  function saveProfilesCache(){
+    try {
+      const list = Array.from(slots.values()).filter(x => !isDemoId(x.id) && !x.id.startsWith('hist:')).map(profileRecord);
+      save('bms-profiles', JSON.stringify(list));
+    } catch (e) {}
+  }
+  function saveProfile(s){
+    if (!s || isDemoId(s.id) || s.id.startsWith('hist:')) return;
+    const rec = profileRecord(s);
+    rec.updatedAt = Date.now();
+    idbPut('profiles', rec);
+    saveProfilesCache();
+  }
+
+  function clearSlotData(s){
+    s.rows = []; s.last = s.shown = null; s.cellsLost = false;
+    s.counter = newCounter(); s.hadGap = false; s.gaps = {n:0, ms:0, ah:0};
+    s.peaks = newPeaks(); s.sag = newSag();
+    s.alarmLog = []; s.alarms = []; s.alarmState = {};
+    s.rest = null; s.trust = {ok:false, bad:null};
+    s.unsaved = false; s.lossBeeped = false; s.goodSince = 0;
+    s.sessionId = isDemoId(s.id) ? null : (s.id + '-' + Date.now());
+    s.lastSavedAt = 0;
+  }
 
   /* --- Raw log --- */
-  let logRows = [];
   const hex = b => Array.from(b, x => two(x.toString(16).toUpperCase())).join('');
   function log(kind, text){
     const d = new Date();
@@ -626,8 +1437,8 @@ if (typeof document !== 'undefined') {
   }
   function showLog(){ if ($('logbox').open) $('log').textContent = logRows.join('\n'); }
 
-  /* --- Status line and buttons --- */
-  const WORDS = {idle:'Off', picking:'Opekkha', connecting:'Opekkha', live:'Live', reconnecting:'Abar try', demo:'Demo', error:'Problem'};
+  /* --- Status & Garage UI --- */
+  const WORDS = {idle:'Off', picking:'Opekkha', connecting:'Opekkha', live:'Live', reconnecting:'Abar try', demo:'Demo', error:'Problem', history:'History'};
   const TEXT = {
     idle:'Battery-r kache theke Connect chapo.', picking:'List theke battery select koro.',
     connecting:'Connect hocche...', live:'Connected. Data asche.', silent:'Data asche na. BMS uttor dicche na.', demo:'Nokol data cholche.',
@@ -636,86 +1447,282 @@ if (typeof document !== 'undefined') {
     noHttps:'Ei page https link diye kholo. File ba http diye khulle Bluetooth cholbe na.',
     denied:'Bluetooth permission bondho. Phone/browser settings-e Bluetooth permission on koro.',
     gaveUp:'10 min try korlam, pai nai. Kache giye Connect chapo.',
-    locked:'BMS password chacche. Ei page password dey na.'};
-  const hasBt = () => !!navigator.bluetooth;      // asked each time: a browser app may add it a little late
-  const isBusy = () => ['picking','connecting','live','reconnecting'].includes(state);
+    locked:'BMS password chacche. Niche Profile theke password dao.'};
+  const hasBt = () => !!navigator.bluetooth;
+  const isSlotBusy = s => !!s && ['picking','connecting','live','reconnecting'].includes(s.state);
+  const anyLiveCount = () => Array.from(slots.values()).filter(x => x.state === 'live' || x.state === 'connecting' || x.state === 'reconnecting').length;
 
-  function setState(next, text){
-    const lost = state === 'live' && (next === 'reconnecting' || next === 'error');
-    if (next !== state) { log('--', next); changedAt = now(); }
-    state = next; stateText = text || TEXT[next];
-    setText($('go'), isBusy() ? 'Thamao' : 'Connect');
-    $('go').disabled = !hasBt() && !isBusy();
-    setText($('demo'), next === 'demo' ? 'Demo bondho koro' : 'Demo dekho');
-    $('demo').disabled = isBusy();
-    $('banner').hidden = next !== 'demo';
-    document.title = next === 'demo' ? 'DEMO - BMS Monitor' : 'BMS Monitor';
-    if (lost) lossBeep();
+  function setSlotState(s, next, text){
+    const lost = s.state === 'live' && (next === 'reconnecting' || next === 'error');
+    if (next !== s.state) { log('--', '[' + s.name + '] ' + next); s.changedAt = now(); }
+    s.state = next; s.stateText = text || TEXT[next] || '';
+    if (lost) lossBeep(s);
+    if (s.id === activeId) { updateTopControls(); showAge(); }
+    renderGarage();
     keepAwake();
-    showAge();
   }
-  // "Live" is shown only while data really comes.
+  function updateTopControls(){
+    const s = active();
+    const busy = isSlotBusy(s);
+    const bt = hasBt();
+    setText($('go'), busy ? 'Thamao' : 'Connect');
+    $('go').disabled = !bt && !busy;
+    $('addnew').disabled = !bt;
+    setText($('demo'), slots.has('demo') || slots.has('demo2') ? 'Demo bondho koro' : 'Demo dekho');
+    $('demo').disabled = busy;
+    $('banner').hidden = !(s && s.state === 'demo');
+    $('banner').textContent = s && s.state === 'history' ? 'SAVED HISTORY - eta purano session-er record' : 'DEMO - eta nokol data, tomar battery na';
+    if (s && s.state === 'history') $('banner').hidden = false;
+    const pName = s && (s.detectedProto || (s.proto !== 'auto' ? s.proto : ''));
+    const cName = s ? slotLimits(s).name : '';
+    $('protobadge').hidden = !pName && !s;
+    setText($('protobadge'), [pName ? pName.toUpperCase() : '', cName].filter(Boolean).join(' · '));
+    setText($('devname'), s ? (s.name + (s.model ? ' (' + s.model + ')' : '')) : '');
+    document.title = s && s.state === 'demo' ? 'DEMO - BMS Monitor' : s ? (s.name + ' - BMS Monitor') : 'BMS Monitor';
+    if (s) {
+      $('pickproto').value = s.proto;
+      $('pickchem').value = s.chem;
+    }
+    const unlocked = s && s.state === 'live' && !isStale(s);
+    const unlockProto = s && (s.detectedProto || s.proto);
+    $('cfgread').disabled = !unlocked;
+    $('punlock').disabled = !(s && s.link && !s.link.dead && (unlockProto === 'jbd' || unlockProto === 'ant' || unlockProto === 'auto'));
+  }
   function showStatus(old){
-    const silent = state === 'live' && old;
-    $('dot').className = silent ? 'wait' : state === 'live' || state === 'error' ? state : state === 'idle' ? '' : 'wait';
-    setText($('word'), (silent ? 'Opekkha' : WORDS[state]) + ':');
-    setText($('msg'), silent ? TEXT.silent : stateText);
+    const s = active();
+    if (!s) {
+      $('dot').className = '';
+      setText($('word'), 'Off:');
+      setText($('msg'), hasBt() ? TEXT.idle : window.isSecureContext ? TEXT.noBt : TEXT.noHttps);
+      return;
+    }
+    const silent = s.state === 'live' && old;
+    $('dot').className = silent ? 'wait' : s.state === 'live' || s.state === 'error' ? s.state : s.state === 'idle' ? '' : 'wait';
+    setText($('word'), (silent ? 'Opekkha' : (WORDS[s.state] || s.state)) + ':');
+    setText($('msg'), silent ? TEXT.silent : s.stateText);
   }
-  const goIdle = text => setState('idle', text || (hasBt() ? TEXT.idle : window.isSecureContext ? TEXT.noBt : TEXT.noHttps));
+  function renderGarage(){
+    const box = $('garage');
+    const list = Array.from(slots.values()).filter(x => !x.id.startsWith('hist:'));
+    const liveN = list.filter(x => x.state === 'live' || x.state === 'demo').length;
+    setText($('garagecount'), list.length + (liveN ? ' (' + liveN + ' live)' : ' saved'));
+    box.hidden = list.length === 0;
+    $('garageempty').hidden = list.length > 0;
+    if (!list.length) { box.textContent = ''; return; }
+    box.textContent = '';
+    for (const s of list) {
+      const btn = document.createElement('button');
+      btn.className = 'slot' + (s.id === activeId ? ' active' : '');
+      const top = document.createElement('div'); top.className = 'slot-top';
+      const dot = document.createElement('span');
+      dot.className = 'sdot ' + (s.state === 'live' ? (isStale(s) ? 'wait' : 'live') : s.state === 'error' ? 'error' : isSlotBusy(s) ? 'wait' : '');
+      const nm = document.createElement('span'); nm.className = 'slot-name'; nm.textContent = s.name;
+      const pr = document.createElement('span'); pr.className = 'slot-proto';
+      pr.textContent = (s.detectedProto || (s.proto !== 'auto' ? s.proto : 'BMS')).toUpperCase();
+      top.append(dot, nm, pr);
+      const sub = document.createElement('div'); sub.className = 'slot-sub';
+      const b = s.last && s.last.basic;
+      sub.textContent = b ? (b.volt.toFixed(1) + 'V · ' + signed(b.amp, 1) + 'A · ' + b.soc + '%') : (WORDS[s.state] || 'Saved');
+      btn.append(top, sub);
+      btn.onclick = () => selectSlot(s.id);
+      box.append(btn);
+    }
+  }
+  function selectSlot(id){
+    if (!slots.has(id)) return;
+    activeId = id;
+    const s = active();
+    loadProfileForm(s);
+    updateTopControls();
+    render(); drawCharts(); drawCells(true); showAge(); showAlarmLog(); showConfig(s);
+    renderGarage();
+  }
+  function loadProfileForm(s){
+    if (!s) return;
+    $('bname').value = s.name;
+    $('bproto').value = s.proto;
+    $('bchem').value = s.chem;
+    $('bhi').value = ((s.customLim && s.customLim.cellHi ? s.customLim.cellHi : 3650) / 1000).toFixed(2);
+    $('blo').value = ((s.customLim && s.customLim.cellLo ? s.customLim.cellLo : 2800) / 1000).toFixed(2);
+    $('bpwd').value = s.password || '';
+    $('bmac').value = s.mac || '';
+    $('binvert').checked = !!s.invertAmp;
+    const lim = slotLimits(s);
+    setText($('ucelllbl'), 'Charge: cell voltage (' + lim.uCellMin.toFixed(2) + '-' + lim.uCellMax.toFixed(2) + ' V)');
+  }
 
-  /* --- Bluetooth --- */
-  // Full UUIDs, not short numbers: every browser accepts these.
-  const uuid = short => '0000' + short + '-0000-1000-8000-00805f9b34fb';
-  // Ways to ask for the device list. iPhone browsers do not all accept the same one, so after an
-  // unexplained failure the next press of Connect uses the next way.
-  const ASK = [
-    {filters:[{services:[uuid('ff00')]}], optionalServices:[uuid('ff00')]},
-    {acceptAllDevices:true, optionalServices:[uuid('ff00')]},
-    {acceptAllDevices:true, optionalServices:[0xFF00]}];
-  let askWay = 0;
-  // Everything we can find out about an error that has no message.
+  /* --- Error helpers --- */
   function describe(e){
     let extra = '';
     try { extra = JSON.stringify(e, e && typeof e === 'object' ? Object.getOwnPropertyNames(e) : undefined) || ''; } catch (x) {}
     return (typeof e + ' ' + String(e) + ' ' + extra).slice(0, 160);
   }
   function err(message, extra){ return Object.assign(new Error(message), extra); }
-  // Some browsers reject with a string or with nothing at all. Always returns something with a message.
   const toErr = e => e && e.message ? e : err(typeof e === 'string' && e || e && e.name || 'karon jana jay nai', e && e.name ? {name:e.name} : {});
 
-  function onData(l, e){
-    const v = e.target.value;
-    // The view can be a part of a bigger buffer, so offset and length are needed.
-    const part = [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)];
-    log('RX', hex(part));
-    for (const f of l.asm.push(part))
-      if (l.waiting && f[1] === l.waiting.reg) {                    // a reply to another question is ignored
-        // A frozen phone can hand over a reply minutes late. That is not a new reading, so ask again.
-        if (now() - l.waiting.sentAt > LIMITS.lateMs) l.waiting.fail(err('Uttor deri te esheche'));
-        else l.waiting.done(f);
-      }
+  /* --- BLE Link layer (multi-BMS GATT discovery & routing) --- */
+  function findGattChars(chars){
+    let rx = null, tx = null;
+    for (const c of chars) {
+      const p = c.properties || {};
+      const u = (c.uuid || '').toLowerCase();
+      if (!rx && (p.notify || p.indicate || u.includes('ff01') || u.includes('fff1'))) rx = c;
+      if (!tx && (p.writeWithoutResponse || p.write || u.includes('ff02') || u.includes('fff2') || u.includes('ffe2'))) tx = c;
+    }
+    // Prefer dedicated ffe2 / fff2 / ff02 for TX if available alongside ffe1/fff1/ff01
+    for (const c of chars) {
+      const p = c.properties || {}, u = (c.uuid || '').toLowerCase();
+      if ((u.includes('ff02') || u.includes('fff2') || u.includes('ffe2')) && (p.writeWithoutResponse || p.write)) { tx = c; break; }
+    }
+    for (const c of chars) {
+      const p = c.properties || {}, u = (c.uuid || '').toLowerCase();
+      if ((u.includes('ff01') || u.includes('fff1') || u.includes('ffe1')) && (p.notify || p.indicate)) { rx = c; break; }
+    }
+    return {rx, tx: tx || rx};
   }
 
-  function write(l, list){
-    const bytes = new Uint8Array(list), props = l.tx.properties || {};   // not every browser has properties
-    const quick = l.tx.writeValueWithoutResponse && (props.writeWithoutResponse || !l.tx.writeValue);
+  function write(l, list, forceWithResp = false){
+    const bytes = new Uint8Array(list), props = l.tx.properties || {};
+    const quick = !forceWithResp && l.tx.writeValueWithoutResponse && (props.writeWithoutResponse || !l.tx.writeValue);
     log('TX', hex(bytes));
     return Promise.resolve(quick ? l.tx.writeValueWithoutResponse(bytes) : l.tx.writeValue(bytes));
   }
 
-  // Asks the BMS something. It takes a register number, never bytes.
-  async function ask(l, reg){
+  function closeLink(s){
+    s.order = null;
+    const l = s.link; s.link = null;
+    if (!l) return;
+    if (l.rx) l.rx.removeEventListener('characteristicvaluechanged', l.onData);
+    l.dev.removeEventListener('gattserverdisconnected', l.onDrop);
+    l.onDrop();
+    // Disconnect GATT only if no other live slot shares this BluetoothDevice
+    const shared = Array.from(slots.values()).some(other => other !== s && other.link && other.link.dev === l.dev);
+    if (!shared) try { l.dev.gatt.disconnect(); } catch (e) {}
+  }
+
+  function onData(s, l, e){
+    const v = e.target.value;
+    const part = [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)];
+    log('RX', hex(part));
+    if (l.rawHook) { l.rawHook(part); }
+    if (!l.asm) return;
+    for (const f of l.asm.push(part)) {
+      if (l.onFrame) l.onFrame(f);
+    }
+  }
+
+  async function openLink(s, dev){
+    closeLink(s);
+    const l = s.link = {dev, asm:null, waiting:null, dead:false, onFrame:null, rawHook:null, proto:null, jkVer:s.jkVer || '', antVer:s.antVer || '', dalyHost:s.dalyHost || 0x40, dalyFrames:{}, authBusy:false};
+    const dropped = new Promise(r => {
+      l.onDrop = () => { l.dead = true; if (l.waiting) l.waiting.fail(err('Connection gese')); r(); };
+    });
+    l.pause = ms => Promise.race([sleep(ms), dropped]);
+    l.onData = e => { if (!l.dead) onData(s, l, e); };
+    const alive = x => {
+      if (!l.dead) return x;
+      if (!s.link || s.link.dev !== dev) try { dev.gatt.disconnect(); } catch (e) {}
+      throw err('Connection gese');
+    };
+    const work = (async () => {
+      const server = alive(await dev.gatt.connect());
+      dev.addEventListener('gattserverdisconnected', l.onDrop);
+      const services = alive(await server.getPrimaryServices());
+      const findSvc = short => services.find(sv => sv.uuid.toLowerCase().includes(short));
+      const svcFF00 = findSvc('ff00'), svcFFF0 = findSvc('fff0'), svcFFE0 = findSvc('ffe0');
+      if (!svcFF00 && !svcFFF0 && !svcFFE0) throw err('Eta smart BMS (JBD/JK/Daly/ANT) mone hocche na');
+
+      // Choose service based on user hint or availability
+      let chosen = null, hint = s.proto !== 'auto' ? s.proto : s.detectedProto;
+      if (hint === 'jbd' && svcFF00) chosen = {svc:svcFF00, hint:'jbd'};
+      else if (hint === 'daly' && (svcFFF0 || svcFFE0)) chosen = {svc:svcFFF0 || svcFFE0, hint:'daly'};
+      else if ((hint === 'jk' || hint === 'ant') && svcFFE0) chosen = {svc:svcFFE0, hint};
+      else if (svcFF00) chosen = {svc:svcFF00, hint:'jbd'};
+      else if (svcFFF0) chosen = {svc:svcFFF0, hint:'daly'};
+      else chosen = {svc:svcFFE0, hint:hint || 'auto'};
+
+      const chars = alive(await chosen.svc.getCharacteristics());
+      const {rx, tx} = findGattChars(chars);
+      if (!rx || !tx) throw err('BMS BLE characteristic pai nai');
+      l.rx = rx; l.tx = tx; l.svcHint = chosen.hint;
+      rx.addEventListener('characteristicvaluechanged', l.onData);
+      alive(await rx.startNotifications());
+    })();
+    work.catch(() => {});
+    let timer;
+    const late = new Promise((_, fail) => { timer = setTimeout(() => fail(err('Connect hote beshi time nilo')), LIMITS.linkMs); });
+    try { await Promise.race([work, late, dropped.then(() => { throw err('Connection gese'); })]); }
+    finally { clearTimeout(timer); }
+    return l;
+  }
+
+  /* --- Protocol detection & per-protocol polling --- */
+  async function detectProtocol(s, l){
+    const hint = s.proto !== 'auto' ? s.proto : (l.svcHint && l.svcHint !== 'auto' ? l.svcHint : s.detectedProto);
+    if (hint && hint !== 'auto') {
+      l.proto = hint;
+      s.detectedProto = hint;
+      return hint;
+    }
+    const name = s.name || l.dev.name || '';
+    let orderList = ['jk', 'daly', 'ant', 'jbd'];
+    if (/^ant/i.test(name)) orderList = ['ant', 'jk', 'daly', 'jbd'];
+    else if (/^(dl-|daly)/i.test(name)) orderList = ['daly', 'jk', 'ant', 'jbd'];
+    else if (/^jk/i.test(name)) orderList = ['jk', 'ant', 'daly', 'jbd'];
+
+    const asms = {jbd:makeAssembler(), jk:makeJkAssembler(), daly:makeDalyAssembler(), ant:makeAntAssembler()};
+    let found = null;
+    l.rawHook = part => {
+      for (const k of ['jk', 'ant', 'daly', 'jbd']) {
+        for (const f of asms[k].push(part)) {
+          if (k === 'jbd' && f.auth) { found = {proto:'jbd', locked:true}; return; }
+          if (k === 'ant' && f[0] === 0xAA && f[1] === 0x55) { found = {proto:'ant', antVer:'old', frame:f}; return; }
+          if (k === 'ant' && f[0] === 0x7E && f[1] === 0xA1) { found = {proto:'ant', antVer:'new', frame:f}; return; }
+          if (k === 'jk' && f[0] === 0x55 && f[1] === 0xAA) { found = {proto:'jk', frame:f}; return; }
+          if (k === 'daly' && f[0] === 0xA5) { found = {proto:'daly', frame:f}; return; }
+          if (k === 'jbd' && f[0] === 0xDD) { found = {proto:'jbd', frame:f}; return; }
+        }
+      }
+    };
+    try {
+      // Wait briefly for unsolicited frames (JK / old ANT stream right after notify starts)
+      await l.pause(280);
+      for (const cand of orderList) {
+        if (found || l.dead) break;
+        if (cand === 'jk') await write(l, buildJkCmd(0x97)).catch(() => {});
+        else if (cand === 'ant') await write(l, buildAntFrame(0x01, 0, 0xBE)).catch(() => {});
+        else if (cand === 'daly') {
+          await write(l, buildDalyReq(0x90, 0x40)).catch(() => {});
+          await l.pause(260);
+          if (!found && !l.dead) await write(l, buildDalyReq(0x90, 0x80)).catch(() => {});
+        } else if (cand === 'jbd') await write(l, COMMANDS[3]).catch(() => {});
+        for (let t = 0; t < 6 && !found && !l.dead; t++) await l.pause(120);
+        if (found) break;
+      }
+    } finally {
+      l.rawHook = null;
+    }
+    if (l.dead) throw err('Connection gese');
+    if (!found) return null;
+    l.proto = found.proto;
+    s.detectedProto = found.proto;
+    if (found.antVer) { l.antVer = found.antVer; s.antVer = found.antVer; }
+    saveProfile(s);
+    return found.proto;
+  }
+
+  /* --- JBD ask + password unlock --- */
+  async function jbdAsk(s, l, frameBytes, expectReg, timeoutMs){
     let problem;
-    for (let i = 0; i < LIMITS.tries; i++) {     // a sleeping module can miss the first command
+    for (let i = 0; i < LIMITS.tries; i++) {
       if (l.dead) throw err('Connection gese');
       let timer;
       try {
         return await new Promise((done, fail) => {
           l.asm.reset();
-          l.waiting = {reg, done, fail, sentAt:now()};
-          // Shorter for cells and name: when they never answer, reply 03 must still come within staleMs.
-          timer = setTimeout(() => fail(err('BMS uttor dey nai')), reg === 3 ? LIMITS.replyMs : LIMITS.cellReplyMs);
-          write(l, COMMANDS[reg]).catch(fail);
+          l.waiting = {reg:expectReg, done, fail, sentAt:now()};
+          timer = setTimeout(() => fail(err('BMS uttor dey nai')), timeoutMs || LIMITS.replyMs);
+          write(l, frameBytes).catch(fail);
         });
       } catch (e) { problem = toErr(e); }
       finally { clearTimeout(timer); l.waiting = null; }
@@ -724,311 +1731,632 @@ if (typeof document !== 'undefined') {
     throw problem;
   }
 
-  function closeLink(){
-    order = null;                               // an order never waits for another connection
-    const l = link; link = null;
-    if (!l) return;
-    if (l.rx) l.rx.removeEventListener('characteristicvaluechanged', l.onData);
-    l.dev.removeEventListener('gattserverdisconnected', l.onDrop);
-    l.onDrop();
-    try { l.dev.gatt.disconnect(); } catch (e) {}
-  }
-
-  async function openLink(dev){
-    closeLink();
-    const l = link = {dev, asm:makeAssembler(), waiting:null, dead:false};
-    const dropped = new Promise(r => {
-      l.onDrop = () => { l.dead = true; if (l.waiting) l.waiting.fail(err('Connection gese')); r(); };
+  async function tryJbdUnlock(s, l){
+    if (!s.password) return false;
+    // 1) Try standard 0x06 password command
+    try {
+      const f = await jbdAsk(s, l, jbdPasswordCmd(s.password), 0x06, 1500);
+      if (f && f[2] === 0) return true;
+    } catch (e) {}
+    // 2) Try FF AA BLE auth handshake if MAC is provided
+    const mac = parseMac(s.mac);
+    if (!mac) return false;
+    const waitAuth = (cmd, bytes) => new Promise((done, fail) => {
+      const tm = setTimeout(() => fail(err('Auth timeout')), 1500);
+      l.waiting = {reg:'auth:' + cmd, done: f => { clearTimeout(tm); l.waiting = null; done(f); }, fail: e => { clearTimeout(tm); l.waiting = null; fail(e); }, sentAt:now()};
+      write(l, bytes).catch(e => { clearTimeout(tm); l.waiting = null; fail(e); });
     });
-    l.pause = ms => Promise.race([sleep(ms), dropped]);   // a drop ends the pause at once
-    l.onData = e => { if (!l.dead) onData(l, e); };
-    const alive = x => {
-      if (!l.dead) return x;
-      // Connect finished after we gave up: close it, unless a newer link uses this device.
-      if (!link || link.dev !== dev) try { dev.gatt.disconnect(); } catch (e) {}
-      throw err('Connection gese');
-    };
-    const work = (async () => {
-      const server = alive(await dev.gatt.connect());
-      dev.addEventListener('gattserverdisconnected', l.onDrop);
-      let service;
-      try { service = await server.getPrimaryService(uuid('ff00')); }
-      catch (e) { throw e && e.name === 'NotFoundError' ? err('Eta JBD BMS mone hocche na') : e; }
-      alive();
-      const rx = alive(await service.getCharacteristic(uuid('ff01')));
-      l.tx = alive(await service.getCharacteristic(uuid('ff02')));
-      l.rx = rx;
-      rx.addEventListener('characteristicvaluechanged', l.onData);
-      alive(await rx.startNotifications());
-    })();
-    work.catch(() => {});                        // it may fail later, after the timeout below
-    let timer;
-    const late = new Promise((_, fail) => { timer = setTimeout(() => fail(err('Connect hote beshi time nilo')), LIMITS.linkMs); });
-    try { await Promise.race([work, late, dropped.then(() => { throw err('Connection gese'); })]); }
-    finally { clearTimeout(timer); }
-    return l;
+    try {
+      const r15 = await waitAuth(0x15, buildJbdAuthFrame(0x15, [0x30,0x30,0x30,0x30,0x30,0x30]));
+      if (r15.data[0] === 0x02) return true;
+      if (r15.data[0] !== 0x00) return false;
+      const r17a = await waitAuth(0x17, buildJbdAuthFrame(0x17));
+      const pwdBytes = Array.from(s.password.padEnd(6, '0').slice(0, 6), c => c.charCodeAt(0) & 0xFF);
+      const r18 = await waitAuth(0x18, buildJbdAuthFrame(0x18, jbdAuthEncrypt(pwdBytes, mac, r17a.data[0])));
+      if (r18.data[0] !== 0x00) return false;
+      const r17b = await waitAuth(0x17, buildJbdAuthFrame(0x17));
+      const r1d = await waitAuth(0x1D, buildJbdAuthFrame(0x1D, jbdAuthEncrypt(JBD_ROOT_PWD, mac, r17b.data[0])));
+      return r1d.data[0] === 0x00;
+    } catch (e) { return false; }
   }
 
-  // Data part of the reply, or null when this question failed.
-  async function read(l, reg){
-    let f;
-    try { f = await ask(l, reg); } catch (e) { return null; }
-    if (f[2] === 0x80 && reg !== 5) throw err(TEXT.locked, {locked:true});
-    return f[2] === 0 ? f.slice(4, 4 + f[3]) : null;
-  }
-
-  // Asks again and again until the connection is lost (throws) or gen changes (returns).
-  /* --- Battery ON / OFF --- */
-  // step: '' = nothing, 'arm' = asking the user, 'wait' = sent, waiting for the BMS to show it
-  let order = null, sw = {step:'', kind:'', at:0, note:''};
-  const blockNow = kind => state !== 'live' || isStale() ? 'Live data nai. Age connect koro.' : switchBlock(kind, rows, last && last.basic, now());
-  // Runs between two questions, so it never mixes with a reply. Sent once: a lost command is not repeated by itself.
-  async function doOrder(l){
-    const kind = order; order = null;
-    const no = blockNow(kind);
-    if (no) { sw = {step:'', kind, at:0, note:'Pathano hoy nai: ' + no}; return showSwitch(); }
-    sw = {step:'wait', kind, at:now(), note:''};
+  /* --- Generic MOS Order execution across all 4 BMS --- */
+  async function doOrder(s, l){
+    const ord = s.order; s.order = null;
+    if (!ord) return;
+    const {kind, on} = ord;
+    if (kind === 'dsg' && !on) {
+      const no = blockNow(s, 'off');
+      if (no) { s.sw = {step:'', kind:'off', at:0, note:'Pathano hoy nai: ' + no}; return showSwitch(); }
+    }
+    if (kind === 'dsg' && on) {
+      const no = blockNow(s, 'on');
+      if (no) { s.sw = {step:'', kind:'on', at:0, note:'Pathano hoy nai: ' + no}; return showSwitch(); }
+    }
+    s.sw = {step:'wait', kind: on ? 'on' : 'off', target:kind, at:now(), note:''};
     showSwitch();
-    try { await write(l, SWITCH[kind]); }
-    catch (e) { sw = {step:'', kind, at:0, note:'Jay nai: ' + toErr(e).message}; showSwitch(); }
+    try {
+      const p = l.proto;
+      if (p === 'jbd') {
+        const b = s.last && s.last.basic;
+        const chgOn = kind === 'chg' ? on : (b ? b.chg : true);
+        const dsgOn = kind === 'dsg' ? on : (b ? b.dsg : true);
+        await write(l, jbdMosCmd(chgOn, dsgOn));
+      } else if (p === 'jk') {
+        const cmd = jkSwitchCmd(kind, on, l.jkVer || 'jk02_32s');
+        if (!cmd) throw err('JK04-e ei switch nai');
+        await write(l, cmd);
+      } else if (p === 'daly') {
+        await write(l, dalyMosCmd(kind, on, l.dalyHost || 0x40));
+      } else if (p === 'ant') {
+        if (l.antVer === 'old') throw err('Purano ANT BMS-e BLE switch nai');
+        await write(l, buildAntAuth(s.password || '123456789abc'), true);
+        await l.pause(100);
+        await write(l, antMosCmd(kind, on), true);
+      }
+    } catch (e) {
+      s.sw = {step:'', kind: on ? 'on' : 'off', target:kind, at:0, note:'Jay nai: ' + toErr(e).message};
+      showSwitch();
+    }
     await l.pause(LIMITS.askGapMs * 3);
   }
-  // Only the MOS state that the BMS reports counts as done.
-  function checkSwitch(basic){
-    if (sw.step !== 'wait') return;
-    if (sw.kind === 'off' ? !basic.dsg : basic.dsg) sw = {step:'', kind:sw.kind, at:0, note:sw.kind === 'off' ? 'OFF hoyeche. BMS confirm koreche.' : 'ON hoyeche. BMS confirm koreche.'};
-    else if (now() - sw.at > LIMITS.switchMs) sw = {step:'', kind:sw.kind, at:0, note:!basic.chg && sw.kind === 'off'
-      ? 'Ulta kaj hoyeche: charge bondho hoyeche. "Battery ON koro" chapo.' : 'BMS mane nai. JBD app-e password deya thakte pare.'};
-  }
-  function showSwitch(){
-    const b = last && last.basic, live = state === 'live' && !isStale() && b;
-    if (sw.step === 'wait' && !live && now() - sw.at > LIMITS.switchMs) sw = {step:'', kind:sw.kind, at:0, note:'Jana jay nai hoyeche kina. Abar connect kore dekho.'};
-    if (sw.step === 'arm' && (!live || now() - sw.at > LIMITS.disarmMs || blockNow(sw.kind))) sw = {step:'', kind:sw.kind, at:0, note:blockNow(sw.kind)};
-    // An OFF charge MOS alone also needs ON, or nobody could undo it here.
-    const kind = live && (!b.dsg || !b.chg) ? 'on' : 'off', no = live ? blockNow(kind) : 'Connect korle ekhane battery on/off kora jabe.';
-    $('power').className = 'card ' + (!live ? 'na' : b.dsg ? 'on' : 'off');
-    setText($('pword'), !live ? 'Battery ?' : b.dsg ? 'Battery ON' : 'Battery OFF');
-    setText($('pinfo'), !live ? 'Obostha jana nai' : b.dsg ? 'Bike-e current jete pare' : 'Bike cholbe na. Tar-e haat diyo na, bhitore 80V thake.');
-    $('pbtn').hidden = sw.step === 'arm';
-    setText($('pbtn'), sw.step === 'wait' ? 'Opekkha...' : kind === 'on' ? 'Battery ON koro' : 'Battery OFF koro');
-    $('pbtn').disabled = !!no || sw.step === 'wait' || !!order;
-    $('pask').hidden = sw.step !== 'arm';
-    setText($('pyes'), sw.kind === 'off' ? 'Hae, OFF koro' : 'Hae, ON koro');
-    if (sw.step === 'arm') setText($('pq'), sw.kind === 'on' ? 'Battery ON korbo? Chabi OFF, throttle chhara rakho.' :
-      b.amp <= -LIMITS.stillAmp ? 'LOAD CHOLCHE (' + Math.abs(b.amp).toFixed(1) + 'A). OFF korle motor ar light shathe shathe bondho hobe. Tobu OFF?' : 'Battery OFF korbo? Bike cholonto thakle motor ar light bondho hobe.');
-    setText($('pnote'), sw.note || no);
-    $('offbar').hidden = !(live && !b.dsg);
-  }
-  $('pbtn').onclick = () => {
-    const kind = last && last.basic && last.basic.dsg && last.basic.chg ? 'off' : 'on';
-    if (blockNow(kind) || sw.step || order) return showSwitch();
-    sw = {step:'arm', kind, at:now(), note:''};
-    showSwitch();
-    $('pno').focus();
-  };
-  $('pno').onclick = () => { sw = {step:'', kind:sw.kind, at:0, note:''}; showSwitch(); };
-  $('pyes').onclick = () => {
-    if (sw.step !== 'arm' || now() - sw.at < LIMITS.armMs) return;   // the second half of a double tap
-    order = sw.kind; sw = {step:'wait', kind:order, at:now(), note:''};
-    showSwitch();
-  };
 
-  async function poll(l, my, onGood){
-    let misses = 0, named = false;
-    const stillLinked = () => { if (l.dead) throw err('Connection gese'); };
-    for (;;) {
-      const began = now();
-      const d3 = await read(l, 3);
-      if (my !== gen) return;
-      stillLinked();
-      const basic = d3 && parseBasic(d3);
-      if (basic) {
-        misses = 0;
-        commitBasic(basic, 'bms'); onGood();     // show it now, do not wait for the cells
-        await l.pause(LIMITS.askGapMs);
-        const d4 = await read(l, 4);
-        if (my !== gen) return;
-        // Link lost while waiting: count it as missing cells, or repeated drops here would hide old cells.
-        const gotCells = commitCells(l.dead ? null : d4 && parseCells(d4));
-        stillLinked();
-        if (!named && gotCells) {
-          named = true;
-          await l.pause(LIMITS.askGapMs);
-          const d5 = await read(l, 5);
-          if (my !== gen) return;
-          const name = d5 && parseName(d5);
-          if (name) setText($('devname'), name);
-        }
-      } else if (++misses >= LIMITS.maxMisses) throw err('BMS uttor dey nai');
-      stillLinked();
-      if (order) await doOrder(l);
-      if (my !== gen) return;
-      // One round starts every second. A slow reply makes the pause shorter, never the questions overlap.
-      await l.pause(Math.max(LIMITS.minPauseMs, LIMITS.pollMs - (now() - began)));
-      if (my !== gen) return;
-      stillLinked();
+  function checkSwitch(s, basic){
+    if (s.sw.step !== 'wait') return;
+    const tgt = s.sw.target || 'dsg', wantOn = s.sw.kind === 'on';
+    const cur = tgt === 'chg' ? basic.chg : basic.dsg;
+    if (cur === wantOn) {
+      s.sw = {step:'', kind:s.sw.kind, target:tgt, at:0, note:(tgt === 'chg' ? 'Charge MOS ' : 'Battery ') + (wantOn ? 'ON' : 'OFF') + ' hoyeche. BMS confirm koreche.'};
+    } else if (now() - s.sw.at > LIMITS.switchMs) {
+      s.sw = {step:'', kind:s.sw.kind, target:tgt, at:0, note: s.detectedProto === 'jbd' && !basic.chg && s.sw.kind === 'off'
+        ? 'Ulta kaj hoyeche: charge bondho hoyeche. "Battery ON koro" chapo.'
+        : 'BMS mane nai. Password ba protection check koro.'};
     }
   }
 
-  // One run = one press of Connect, including all automatic reconnects.
-  async function run(dev, my){
+  /* --- Poll loops per BMS protocol --- */
+  async function pollJbd(s, l, my, onGood){
+    l.asm = makeAssembler();
+    l.onFrame = f => {
+      if (f.auth) {
+        if (l.waiting && l.waiting.reg === 'auth:' + f.cmd) l.waiting.done(f);
+        else if (f.cmd === 0x15 && f.data[0] === 0x00) {
+          l.authRequired = true;
+          if (l.waiting) l.waiting.fail(err(TEXT.locked, {locked:true}));
+        }
+        return;
+      }
+      if (l.waiting && f[1] === l.waiting.reg) {
+        if (now() - l.waiting.sentAt > LIMITS.lateMs) l.waiting.fail(err('Uttor deri te esheche'));
+        else l.waiting.done(f);
+      }
+    };
+    const readReg = async (reg, ms) => {
+      const f = await jbdAsk(s, l, buildJbdCmd(false, reg), reg, ms);
+      if (f[2] === 0x80 && reg !== 5) throw err(TEXT.locked, {locked:true});
+      return f[2] === 0 ? f.slice(4, 4 + f[3]) : null;
+    };
+    let misses = 0, named = false, triedUnlock = false;
+    for (;;) {
+      const began = now();
+      let d3 = null;
+      try { d3 = await readReg(3, LIMITS.replyMs); }
+      catch (e) {
+        if (e.locked && !triedUnlock && s.password) {
+          triedUnlock = true;
+          if (await tryJbdUnlock(s, l)) continue;
+        }
+        if (e.locked) throw e;
+      }
+      if (my !== s.gen || l.dead) return;
+      const basic = d3 && parseBasic(d3);
+      if (basic) {
+        misses = 0;
+        commitSample(s, basic, null, 'bms'); onGood();
+        await l.pause(LIMITS.askGapMs);
+        let d4 = null;
+        try { d4 = await readReg(4, LIMITS.cellReplyMs); } catch (e) {}
+        if (my !== s.gen) return;
+        const gotCells = commitCells(s, l.dead ? null : d4 && parseCells(d4));
+        if (l.dead) throw err('Connection gese');
+        if (!named && gotCells) {
+          named = true;
+          await l.pause(LIMITS.askGapMs);
+          try {
+            const d5 = await readReg(5, LIMITS.cellReplyMs);
+            const nm = d5 && parseName(d5);
+            if (nm) { s.model = nm; if (s.name === 'Battery' || s.name === l.dev.name) s.name = nm; saveProfile(s); updateTopControls(); }
+          } catch (e) {}
+        }
+      } else {
+        misses++;
+        if (misses === 2 && !triedUnlock) {
+          // Probe FF AA password lock (silent JBD modules)
+          triedUnlock = true;
+          if (s.password && await tryJbdUnlock(s, l)) continue;
+          try {
+            await write(l, buildJbdAuthFrame(0x15, [0x30,0x30,0x30,0x30,0x30,0x30]));
+            await l.pause(200);
+            if (l.authRequired) throw err(TEXT.locked, {locked:true});
+          } catch (e) { if (e.locked) throw e; }
+        }
+        if (misses >= LIMITS.maxMisses) throw err(l.authRequired ? TEXT.locked : 'BMS uttor dey nai', l.authRequired ? {locked:true} : {});
+      }
+      if (l.dead) throw err('Connection gese');
+      if (s.order) await doOrder(s, l);
+      if (s.cfgReq) { await readJbdConfig(s, l, readReg); s.cfgReq = false; }
+      if (my !== s.gen) return;
+      await l.pause(Math.max(LIMITS.minPauseMs, LIMITS.pollMs - (now() - began)));
+      if (my !== s.gen || l.dead) return;
+    }
+  }
+
+  async function readJbdConfig(s, l, readReg){
+    const regs = {};
+    try {
+      await jbdAsk(s, l, buildJbdCmd(true, 0x00, [0x56, 0x78]), 0x00, 1200).catch(() => {});
+      for (const r of [0x10,0x11,0x18,0x1A,0x1C,0x1E,0x20,0x22,0x24,0x25,0x26,0x27,0x28,0x29,0x2A,0x2B,0x2F]) {
+        if (l.dead) break;
+        const val = await readReg(r, 900).catch(() => null);
+        if (val) regs[r] = val;
+        await l.pause(40);
+      }
+      await jbdAsk(s, l, buildJbdCmd(true, 0x01, [0x00, 0x00]), 0x01, 900).catch(() => {});
+      s.config = parseJbdEepromValues(regs);
+      if (s.id === activeId) showConfig(s);
+    } catch (e) {}
+  }
+
+  async function pollJk(s, l, my, onGood){
+    l.asm = makeJkAssembler();
+    let gotAny = false, lastGot = 0, reqInfoAt = 0;
+    l.onFrame = f => {
+      if (f[4] === 0x03) {
+        const info = parseJkDeviceInfo(f);
+        if (info) {
+          l.jkVer = info.ver; s.jkVer = info.ver;
+          if (info.model) { s.model = info.model + (info.sw ? ' v' + info.sw : ''); if (s.name === 'Battery' || s.name === l.dev.name) s.name = info.btName || info.model; }
+          saveProfile(s);
+          if (s.id === activeId) updateTopControls();
+        }
+      } else if (f[4] === 0x01) {
+        s.config = parseJkSettings(f, l.jkVer || 'jk02_32s');
+        if (s.id === activeId) showConfig(s);
+      } else if (f[4] === 0x02) {
+        const parsed = parseJkCellInfo(f, l.jkVer || 'jk02_32s');
+        if (parsed) {
+          gotAny = true; lastGot = now();
+          commitSample(s, parsed, parsed.cells, 'bms');
+          onGood();
+        }
+      }
+    };
+    await write(l, buildJkCmd(0x97)); // Device info
+    await l.pause(200);
+    await write(l, buildJkCmd(0x96)); // Cell info + Settings stream
+    for (;;) {
+      if (my !== s.gen || l.dead) return;
+      if (s.order) await doOrder(s, l);
+      if (s.cfgReq) { s.cfgReq = false; await write(l, buildJkCmd(0x96)).catch(() => {}); }
+      const t = now();
+      if (!l.jkVer && t - reqInfoAt > 5000) { reqInfoAt = t; await write(l, buildJkCmd(0x97)).catch(() => {}); }
+      // Keep polling gently if stream pauses, or check timeout
+      if (!gotAny && t - s.changedAt > LIMITS.replyMs * 3) throw err('JK BMS uttor dey nai');
+      if (gotAny && t - lastGot > 3000) {
+        await write(l, buildJkCmd(0x96)).catch(() => {});
+        if (t - lastGot > LIMITS.staleMs + 2000) throw err('JK BMS data bondho');
+      }
+      await l.pause(400);
+    }
+  }
+
+  async function pollDaly(s, l, my, onGood){
+    l.asm = makeDalyAssembler();
+    let waiters = {};
+    l.onFrame = f => {
+      const cmd = f[2];
+      if (cmd === 0x95 || cmd === 0x96) {
+        if (!l.dalyFrames[cmd]) l.dalyFrames[cmd] = {};
+        l.dalyFrames[cmd][f[4]] = f;
+      } else {
+        l.dalyFrames[cmd] = f;
+      }
+      if (waiters[cmd]) waiters[cmd](f);
+    };
+    const askDaly = async (cmd, expectedFrames = 1, timeoutMs = 900) => {
+      if (l.dead) throw err('Connection gese');
+      if (cmd === 0x95 || cmd === 0x96) l.dalyFrames[cmd] = {};
+      let count = 0;
+      const p = new Promise(res => {
+        const tm = setTimeout(() => { delete waiters[cmd]; res(false); }, timeoutMs);
+        waiters[cmd] = () => {
+          if (++count >= expectedFrames) { clearTimeout(tm); delete waiters[cmd]; res(true); }
+        };
+      });
+      await write(l, buildDalyReq(cmd, l.dalyHost || 0x40));
+      return p;
+    };
+    let capAh = 0, misses = 0;
+    // Try host 0x40 then fallback 0x80 once
+    if (!(await askDaly(0x90, 1, 900))) {
+      l.dalyHost = l.dalyHost === 0x40 ? 0x80 : 0x40;
+      if (await askDaly(0x90, 1, 900)) { s.dalyHost = l.dalyHost; saveProfile(s); }
+    }
+    await askDaly(0x50, 1, 700);
+    if (l.dalyFrames[0x50]) {
+      const f = l.dalyFrames[0x50];
+      capAh = (((f[4] << 24) | (f[5] << 16) | (f[6] << 8) | f[7]) >>> 0) / 1000;
+    }
+    for (;;) {
+      const began = now();
+      if (my !== s.gen || l.dead) return;
+      const ok90 = await askDaly(0x90, 1, 800);
+      await askDaly(0x93, 1, 600);
+      await askDaly(0x94, 1, 600);
+      const cellCnt = l.dalyFrames[0x94] ? l.dalyFrames[0x94][4] : 0;
+      const tempCnt = l.dalyFrames[0x94] ? l.dalyFrames[0x94][5] : 0;
+      if (cellCnt > 0 && cellCnt <= 48) await askDaly(0x95, Math.ceil(cellCnt / 3), 1100);
+      if (tempCnt > 0 && tempCnt <= 16) await askDaly(0x96, Math.ceil(tempCnt / 7), 700);
+      else await askDaly(0x92, 1, 600);
+      await askDaly(0x97, 1, 600);
+      await askDaly(0x98, 1, 600);
+      if (my !== s.gen || l.dead) return;
+      const parsed = ok90 && assembleDalyState(l.dalyFrames, capAh);
+      if (parsed) {
+        misses = 0;
+        commitSample(s, parsed, parsed.cells, 'bms'); onGood();
+      } else if (++misses >= LIMITS.maxMisses) {
+        throw err('Daly BMS uttor dey nai');
+      }
+      if (s.order) await doOrder(s, l);
+      if (s.cfgReq) {
+        s.cfgReq = false;
+        for (const c of [0x50,0x59,0x5A,0x5B,0x5C,0x5E]) await askDaly(c, 1, 600);
+        s.config = parseDalyConfig(l.dalyFrames);
+        if (s.id === activeId) showConfig(s);
+      }
+      await l.pause(Math.max(LIMITS.minPauseMs, LIMITS.pollMs - (now() - began)));
+    }
+  }
+
+  async function pollAnt(s, l, my, onGood){
+    l.asm = makeAntAssembler();
+    let waiters = {}, gotOldAt = 0;
+    l.onFrame = f => {
+      if (f[0] === 0xAA && f[1] === 0x55) {
+        l.antVer = 'old'; s.antVer = 'old';
+        const p = parseAntFrame(f);
+        if (p) { gotOldAt = now(); commitSample(s, p, p.cells, 'bms'); onGood(); }
+        return;
+      }
+      const cmd = f[2];
+      if (cmd === 0x11 && waiters[0x11]) waiters[0x11](f);
+      else if (cmd === 0x12 && waiters[0x12]) waiters[0x12](f);
+    };
+    const readAntRT = () => new Promise((done, fail) => {
+      const tm = setTimeout(() => { delete waiters[0x11]; fail(err('ANT uttor dey nai')); }, 1400);
+      waiters[0x11] = f => { clearTimeout(tm); delete waiters[0x11]; done(f); };
+      write(l, buildAntFrame(0x01, 0, 0xBE), true).catch(e => { clearTimeout(tm); delete waiters[0x11]; fail(e); });
+    });
+    const readAntBlock = (addr, len) => new Promise(done => {
+      const tm = setTimeout(() => { delete waiters[0x12]; done(null); }, 1100);
+      waiters[0x12] = f => { clearTimeout(tm); delete waiters[0x12]; done(f); };
+      write(l, buildAntFrame(0x02, addr, len), true).catch(() => { clearTimeout(tm); delete waiters[0x12]; done(null); });
+    });
+
+    let misses = 0, gotInfo = false;
+    for (;;) {
+      const began = now();
+      if (my !== s.gen || l.dead) return;
+      if (l.antVer === 'old') {
+        if (now() - gotOldAt > LIMITS.staleMs) throw err('ANT old BMS data bondho');
+        await l.pause(500);
+        continue;
+      }
+      let frame = null;
+      try { frame = await readAntRT(); } catch (e) {}
+      if (my !== s.gen || l.dead) return;
+      const parsed = frame && parseAntFrame(frame);
+      if (parsed) {
+        misses = 0;
+        commitSample(s, parsed, parsed.cells, 'bms'); onGood();
+        if (!gotInfo) {
+          gotInfo = true;
+          const devF = await readAntBlock(0x026C, 0x20);
+          if (devF && devF.length >= 38) {
+            const hw = asciiZ(devF, 6, 16), sw = asciiZ(devF, 22, 16);
+            if (hw || sw) { s.model = [hw, sw].filter(Boolean).join(' '); saveProfile(s); if (s.id === activeId) updateTopControls(); }
+          }
+        }
+      } else if (gotOldAt && now() - gotOldAt < 3000) {
+        misses = 0;
+      } else if (++misses >= LIMITS.maxMisses) {
+        throw err('ANT BMS uttor dey nai');
+      }
+      if (s.order) await doOrder(s, l);
+      if (s.cfgReq) {
+        s.cfgReq = false;
+        await write(l, buildAntAuth(s.password || '123456789abc'), true).catch(() => {});
+        await l.pause(120);
+        const blocks = [];
+        for (const [addr, len] of [[0, 52], [104, 32], [140, 20]]) {
+          const bf = await readAntBlock(addr, len);
+          if (bf) blocks.push(bf);
+          await l.pause(60);
+        }
+        s.config = parseAntSettings(blocks);
+        if (s.id === activeId) showConfig(s);
+      }
+      await l.pause(Math.max(LIMITS.minPauseMs, LIMITS.pollMs - (now() - began)));
+    }
+  }
+
+  /* --- Run lifecycle per battery slot --- */
+  async function runSlot(s, dev, my){
     let n = 0, lostAt = null, failedAt = 0;
     for (;;) {
       let problem;
       try {
-        const l = await openLink(dev);
-        if (my !== gen) return;
-        await poll(l, my, () => {
-          goodId = dev.id; n = 0; lostAt = null;
-          if (state !== 'live') setState('live');
-        });
-      } catch (e) { problem = toErr(e); if (!(e && e.message)) log('--', 'connect: ' + describe(e)); }
-      if (my !== gen) return;
-      closeLink();
-      if (shown) cellsLost = true;               // after a reconnect these cells are old until new ones come
-      goodSince = now();                         // the 10 s of steady data starts again
-      log('--', problem.message);
-      if (problem.locked) return setState('error', problem.message);
-      if (goodId !== dev.id) return setState('error', 'Hoy nai: ' + problem.message + '. JBD app bondho kore abar try koro.');
-      // One round takes under a minute. Much longer means the page was frozen, not that we tried all that time.
+        const l = await openLink(s, dev);
+        if (my !== s.gen) return;
+        const proto = await detectProtocol(s, l);
+        if (!proto) throw err('BMS protocol chena jay nai (Brand select kore abar try koro)');
+        const onGood = () => {
+          s.goodId = dev.id; n = 0; lostAt = null;
+          if (s.state !== 'live') setSlotState(s, 'live');
+        };
+        if (proto === 'jbd') await pollJbd(s, l, my, onGood);
+        else if (proto === 'jk') await pollJk(s, l, my, onGood);
+        else if (proto === 'daly') await pollDaly(s, l, my, onGood);
+        else if (proto === 'ant') await pollAnt(s, l, my, onGood);
+      } catch (e) {
+        problem = toErr(e);
+        if (!(e && e.message)) log('--', 'connect: ' + describe(e));
+      }
+      if (my !== s.gen) return;
+      closeLink(s);
+      if (s.shown) s.cellsLost = true;
+      s.goodSince = now();
+      log('--', '[' + s.name + '] ' + problem.message);
+      if (problem.locked) return setSlotState(s, 'error', problem.message);
+      if (s.goodId !== dev.id) return setSlotState(s, 'error', 'Hoy nai: ' + problem.message + '. Official BMS app bondho kore abar try koro.');
       const t = now(), frozen = t - failedAt > LIMITS.frozenMs && document.visibilityState === 'visible';
       if (lostAt === null || frozen) { lostAt = t; n = 0; }
       failedAt = t;
-      if (t - lostAt >= LIMITS.giveUpMs) return setState('error', TEXT.gaveUp);
+      if (t - lostAt >= LIMITS.giveUpMs) return setSlotState(s, 'error', TEXT.gaveUp);
       n++;
-      setState('reconnecting', 'Connection gese. Abar try kortesi (' + n + ')...');
+      setSlotState(s, 'reconnecting', 'Connection gese. Abar try kortesi (' + n + ')...');
       await sleep(backoff(n) * 1000);
-      if (my !== gen) return;
+      if (my !== s.gen) return;
     }
   }
 
-  async function connect(){
-    unlockAudio();                               // sound and the device list both need this click
-    if (state === 'demo') stopDemo();
-    const my = ++gen;
-    setState('picking');
+  async function connectDevice(replaceActive){
+    unlockAudio();
+    const cur = active();
+    if (cur && cur.state === 'demo') stopDemo(cur);
+    const chosenProto = $('pickproto').value || 'auto';
+    const chosenChem = $('pickchem').value || 'auto';
+    if (replaceActive && cur) {
+      cur.gen++; closeLink(cur);
+      setSlotState(cur, 'picking');
+    }
     let dev;
     try {
       dev = await navigator.bluetooth.requestDevice(ASK[askWay]);
     } catch (x) {
-      if (my !== gen) return;
+      if (replaceActive && cur) setSlotState(cur, 'idle', cur.last ? TEXT.stopped : TEXT.idle);
       const e = toErr(x);
       log('--', 'list way ' + (askWay + 1) + ': ' + describe(x));
-      if (!(x && (x.message || x.name || typeof x === 'string'))) {   // no reason given: cancel, permission, or this way is not supported
+      if (!(x && (x.message || x.name || typeof x === 'string'))) {
         askWay = (askWay + 1) % ASK.length;
-        return setState('error', 'Device list theke battery pai nai. Abar Connect chapo (upay ' + (askWay + 1) + '/' + ASK.length +
-          '). Bar bar hole phone Settings > Bluefy > Bluetooth on koro. [' + describe(x) + ']');
+        if (cur) setSlotState(cur, 'error', 'Device list theke battery pai nai. Abar Connect chapo (upay ' + (askWay + 1) + '/' + ASK.length + '). [' + describe(x) + ']');
+        return;
       }
-      // Cancel, "no permission" and "Bluetooth is off" have the same error name; only the message differs.
-      if (e.name === 'NotAllowedError' || (e.name === 'NotFoundError' && /denied|disabled/i.test(e.message)))
-        return setState('error', TEXT.denied);
-      if (/cancel/i.test(e.message) || (e.name === 'NotFoundError' && !/adapter/i.test(e.message))) return goIdle(TEXT.cancel);
-      return setState('error', 'Hoy nai: ' + e.message + '. JBD app bondho kore abar try koro.');
-    }
-    if (my !== gen) {                            // stopped while the list was open; leave a newer link alone
-      if (!link || link.dev !== dev) try { dev.gatt.disconnect(); } catch (e) {}
+      if (e.name === 'NotAllowedError' || (e.name === 'NotFoundError' && /denied|disabled/i.test(e.message))) {
+        if (cur) setSlotState(cur, 'error', TEXT.denied);
+        return;
+      }
+      if (/cancel/i.test(e.message) || (e.name === 'NotFoundError' && !/adapter/i.test(e.message))) {
+        if (cur) setSlotState(cur, 'idle', TEXT.cancel);
+        return;
+      }
+      if (cur) setSlotState(cur, 'error', 'Hoy nai: ' + e.message);
       return;
     }
-    lossBeeped = false;
-    if (dataId !== dev.id) {
-      if (!okToClear()) return goIdle(TEXT.cancel);
-      clearData(); dataId = dev.id; render(); drawCharts();
-      setText($('devname'), dev.name || 'BMS');
+    devices.set(dev.id, dev);
+    let s = slots.get(dev.id);
+    if (!s && replaceActive && cur && cur.id.startsWith('prof:')) {
+      const rec = profileRecord(cur);
+      const customName = cur.name && !/^Battery \d+$/.test(cur.name) ? cur.name : (dev.name || cur.name);
+      s = makeSlot(dev.id, Object.assign(rec, {name:customName}));
+      if (s.proto === 'auto' && chosenProto !== 'auto') s.proto = chosenProto;
+      if (s.chem === 'auto' && chosenChem !== 'auto') s.chem = chosenChem;
+      clearSlotData(s);
+      slots.delete(cur.id);
+      idbDel('profiles', cur.id);
+      slots.set(dev.id, s);
+    } else if (!s) {
+      s = makeSlot(dev.id, {name: dev.name || ('Battery ' + (slots.size + 1)), proto: chosenProto, chem: chosenChem});
+      slots.set(dev.id, s);
+      clearSlotData(s);
+    } else {
+      if (chosenProto !== 'auto') s.proto = chosenProto;
+      if (chosenChem !== 'auto') s.chem = chosenChem;
+      if (!s.sessionId) s.sessionId = s.id + '-' + Date.now();
     }
-    setState('connecting');
-    run(dev, my);
-  }
-  function stop(){
-    gen++;
-    closeLink();
-    goIdle(last ? TEXT.stopped : '');
+    saveProfile(s);
+    activeId = s.id;
+    loadProfileForm(s);
+    const my = ++s.gen;
+    s.lossBeeped = false;
+    setSlotState(s, 'connecting');
+    selectSlot(s.id);
+    runSlot(s, dev, my);
   }
 
-  /* --- Demo: fake frames go through the same assembler and parser as real ones --- */
+  function stopSlot(s){
+    if (!s) return;
+    s.gen++;
+    closeLink(s);
+    setSlotState(s, 'idle', s.last ? TEXT.stopped : TEXT.idle);
+  }
+
+  /* --- Demo --- */
   let demoTimer = 0;
   function startDemo(){
     unlockAudio();
-    if (!okToClear()) return;
-    gen++; clearData(); dataId = 'demo';
-    setText($('devname'), 'DEMO');
-    setState('demo');
+    let s = slots.get('demo');
+    if (!s) { s = makeSlot('demo', {name:'DEMO 1 (LFP 24S)', proto:'jbd', detectedProto:'jbd', chem:'lfp'}); slots.set('demo', s); }
+    let s2 = slots.get('demo2');
+    if (!s2) { s2 = makeSlot('demo2', {name:'DEMO 2 (JK 16S)', proto:'jk', detectedProto:'jk', jkVer:'jk02_32s', chem:'nmc'}); slots.set('demo2', s2); }
+    clearSlotData(s);
+    clearSlotData(s2);
+    s.model = 'Demo JBD 24S';
+    s2.model = 'Demo JK 16S';
+    activeId = 'demo';
+    loadProfileForm(s);
+    setSlotState(s, 'demo');
+    setSlotState(s2, 'demo');
     const asm = makeAssembler();
     let t = 0;
     const tick = () => {
-      const s = demoSample(t++), got = {};
-      const bytes = [...buildFrame(3, s.basic), ...buildFrame(4, s.cells)];
+      const ds = demoSample(t), got = {};
+      const bytes = [...buildFrame(3, ds.basic), ...buildFrame(4, ds.cells)];
       for (let i = 0; i < bytes.length; i += 20)
         for (const f of asm.push(bytes.slice(i, i + 20))) got[f[1]] = f.slice(4, 4 + f[3]);
-      commitBasic(parseBasic(got[3]), 'demo');
-      commitCells(parseCells(got[4]));
+      commitSample(s, parseBasic(got[3]), parseCells(got[4]), 'demo');
+
+      // Second simulated battery: 16S NMC JK BMS for multi-battery switching demo
+      const cy = t % 60;
+      const amp2 = cy < 25 ? 14.5 : cy < 35 ? 0 : -22.0;
+      const base2 = amp2 > 0 ? 3920 : amp2 < 0 ? 3780 : 3850;
+      const cells2 = Array.from({length:16}, (_, i) => base2 + Math.round(5 * Math.cos(i * 1.3 + cy / 8)) - (amp2 < 0 && i === 3 ? 55 : 0));
+      const volt2 = +(cells2.reduce((a, b) => a + b, 0) / 1000).toFixed(2);
+      const basic2 = {
+        proto:'jk', jkVer:'jk02_32s', volt:volt2, amp:amp2, soc:68, soh:98, left:54.4, full:80.0, cycles:31,
+        chg:true, dsg:true, fet:3, prot:0, faultProt:0, protTexts:[], count:16, cells:cells2,
+        balCells:cells2.map((_, i) => i === 0), temps:[28.2, 24.5, 25.1], tempNames:['MOS', 'T1', 'T2'], batteryType:'nmc'
+      };
+      commitSample(s2, basic2, cells2, 'demo');
+      t++;
     };
     clearInterval(demoTimer);
     demoTimer = setInterval(tick, 1000);
     tick();
+    selectSlot('demo');
   }
   function stopDemo(){
-    gen++;
-    clearInterval(demoTimer);
-    clearData(); dataId = null; drawCells(true); // fake numbers must not stay without the banner
-    setText($('devname'), '');
-    goIdle();
-    render(); drawCharts();
+    clearInterval(demoTimer); demoTimer = 0;
+    slots.delete('demo');
+    slots.delete('demo2');
+    const first = Array.from(slots.keys()).find(k => !k.startsWith('hist:'));
+    activeId = first || null;
+    if (activeId) selectSlot(activeId);
+    else { updateTopControls(); render(); drawCharts(); drawCells(true); showAge(); renderGarage(); }
   }
 
-  /* --- One new sample: first reply 03, then the cells of reply 04 --- */
-  function commitBasic(basic, source){
-    const t = now(), prev = rows[rows.length-1];
-    const row = {source, t, wall:Date.now(), v:basic.volt, a:basic.amp, soc:basic.soc, cells:null, temps:basic.temps, prot:basic.prot, fet:basic.fet};
-    if (prev && t - prev.t > LIMITS.gapMs) hadGap = true;
+  /* --- Telemetry commit --- */
+  function commitSample(s, basicIn, cellsIn, source){
+    const basic = Object.assign({}, basicIn);
+    if (s.invertAmp) basic.amp = -basic.amp;
+    if (s.chem === 'auto') s.inferredChem = inferChemistry(Object.assign({}, basic, {cells:cellsIn || (s.shown && s.shown.cells)}));
+    const lim = slotLimits(s);
+    const t = now(), prev = s.rows[s.rows.length-1];
+    const row = {source, t, wall:Date.now(), v:basic.volt, a:basic.amp, soc:basic.soc, cells:cellsIn || null, temps:basic.temps || [], prot:basic.prot || 0, fet:basic.fet || 0};
+    if (prev && t - prev.t > LIMITS.gapMs) s.hadGap = true;
     if (prev && t - prev.t > LIMITS.staleMs) {
-      const ms = t - prev.t; gaps.n++; gaps.ms += ms;
-      // Same current before and after a gap: the charge in between can be estimated. It is shown apart, not added.
-      if (ms > LIMITS.gapMs && ms <= LIMITS.gapFillMs && Math.abs(prev.a - row.a) < 0.5) gaps.ah += (prev.a + row.a) / 2 * ms / 3600000;
+      const ms = t - prev.t; s.gaps.n++; s.gaps.ms += ms;
+      if (ms > LIMITS.gapMs && ms <= LIMITS.gapFillMs && Math.abs(prev.a - row.a) < 0.5) s.gaps.ah += (prev.a + row.a) / 2 * ms / 3600000;
     }
-    counter = countStep(counter, prev, row);
-    rows.push(row);
-    if (rows.length > LIMITS.maxRows) rows.shift();
-    if (source === 'bms') unsaved = true;
-    // Data that comes and goes is one loss. A new loss counts only after 10 s of steady data.
-    if (!last || t - last.t > LIMITS.staleMs) goodSince = t;
-    if (t - goodSince >= LIMITS.goodMs) lossBeeped = false;
-    last = {basic, t};
-    rest = restStep(rest, basic.amp, t);
-    checkSwitch(basic);
-    judge(Object.assign({user}, basic));
-    render(); drawCharts(); showAge();
+    s.counter = countStep(s.counter, prev, row);
+    s.peaks = updatePeaks(s.peaks, row.v, row.a, cellsIn);
+    if (cellsIn) s.sag = updateSag(s.sag, row.a, cellsIn);
+    s.rows.push(row);
+    if (s.rows.length > LIMITS.maxRows) s.rows.shift();
+    if (source === 'bms') s.unsaved = true;
+    if (!s.last || t - s.last.t > LIMITS.staleMs) s.goodSince = t;
+    if (t - s.goodSince >= LIMITS.goodMs) s.lossBeeped = false;
+    s.last = {basic, t};
+    s.rest = restStep(s.rest, basic.amp, t);
+    checkSwitch(s, basic);
+    if (cellsIn) {
+      const cells = validCells(cellsIn, basic.count);
+      s.cellsLost = !cells;
+      if (cells) {
+        s.shown = {cells, cellRes:basic.cellRes || null, t};
+        row.cells = cells;
+        const avg = cells.reduce((x, y) => x + y, 0) / cells.length;
+        const ch = s.chem === 'auto' ? s.inferredChem : s.chem;
+        const check = socCheck(basic.soc, avg, mode(basic.amp), s.rest.since === null ? 0 : t - s.rest.since, ch);
+        s.trust = trustStep(s.trust, Object.assign(check, {avg, soc:basic.soc}));
+      }
+    }
+    judge(s, Object.assign({user}, basic, cellsIn ? {cells:cellsIn} : {}), lim);
+    // Persist session periodically to IndexedDB
+    if (source === 'bms' && s.sessionId && Date.now() - s.lastSavedAt > 15000) {
+      s.lastSavedAt = Date.now();
+      persistSession(s);
+    }
+    if (s.id === activeId) {
+      render(); drawCharts(); showAge();
+      if (cellsIn) drawCells();
+    }
+    renderGarage();
   }
-  // Returns true for good cells. Bad or missing cells leave the last good ones on screen, marked as old.
-  function commitCells(list){
-    const {basic, t} = last, cells = validCells(list, basic.count);
-    cellsLost = !cells;
+
+  function commitCells(s, list){
+    const {basic, t} = s.last, cells = validCells(list, basic.count);
+    s.cellsLost = !cells;
+    if (s.chem === 'auto' && cells) s.inferredChem = inferChemistry(Object.assign({}, basic, {cells}));
+    const lim = slotLimits(s);
     if (cells) {
-      shown = {cells, t};
-      rows[rows.length-1].cells = cells;
+      s.shown = {cells, cellRes:basic.cellRes || null, t};
+      s.rows[s.rows.length-1].cells = cells;
+      s.peaks = updatePeaks(s.peaks, basic.volt, basic.amp, cells);
+      s.sag = updateSag(s.sag, basic.amp, cells);
       const avg = cells.reduce((x, y) => x + y, 0) / cells.length;
-      const check = socCheck(basic.soc, avg, mode(basic.amp), rest.since === null ? 0 : t - rest.since);
-      trust = trustStep(trust, Object.assign(check, {avg, soc:basic.soc}));
+      const ch = s.chem === 'auto' ? s.inferredChem : s.chem;
+      const check = socCheck(basic.soc, avg, mode(basic.amp), s.rest.since === null ? 0 : t - s.rest.since, ch);
+      s.trust = trustStep(s.trust, Object.assign(check, {avg, soc:basic.soc}));
     }
-    judge({cells, count:basic.count, amp:basic.amp, user});
-    render(); showAge(); drawCells();
+    judge(s, {cells, count:basic.count, amp:basic.amp, user}, lim);
+    if (s.id === activeId) { render(); showAge(); drawCells(); }
     return !!cells;
   }
-  function showAlarmLog(){
-    showList($('almlist'), alarmLog.length ? [...alarmLog].reverse().map(e => e.from + ' - ' + (e.to || (isStale() ? '? (data bondho)' : 'ekhono cholche')) + ': ' + e.text) : ['Ekhono kono alarm hoy nai.']);
-  }
-  function judge(sample){
-    const before = new Set(alarms.map(a => a.id)), r = evalAlarms(sample, alarmState);
-    alarms = r.active; alarmState = r.state;
-    if (alarms.some(a => a.level === 'warn' && !before.has(a.id))) beep(600, 150, 1);
-    const at = clock(Date.now()), active = new Set(alarms.map(a => a.id));
-    let changed = false;
-    for (const a of alarms) if (!before.has(a.id)) { alarmLog.push({id:a.id, text:a.text, from:at, to:''}); changed = true; }
-    for (const e of alarmLog) if (!e.to && !active.has(e.id)) { e.to = at; changed = true; }
-    while (alarmLog.length > LIMITS.maxAlarmLog) alarmLog.shift();
-    if (changed) showAlarmLog();
+
+  function persistSession(s){
+    if (!s.rows.length || !s.sessionId) return;
+    const step = Math.max(1, Math.floor(s.rows.length / 400));
+    const slim = s.rows.filter((_, i) => i % step === 0 || i === s.rows.length - 1).map(r => ({
+      wall:r.wall, v:r.v, a:r.a, soc:r.soc, temps:r.temps, prot:r.prot, fet:r.fet, cells:r.cells
+    }));
+    const rec = {
+      id:s.sessionId, batteryId:s.id, name:s.name, proto:s.detectedProto || s.proto, chem:s.chem,
+      startedAt:s.rows[0].wall, endedAt:s.rows[s.rows.length-1].wall,
+      counter:s.counter, peaks:s.peaks, alarmLog:s.alarmLog, rows:slim
+    };
+    idbPut('sessions', rec).then(refreshHistoryList);
   }
 
-  /* --- Screen: tiles are made once, later only the text changes --- */
+  function showAlarmLog(){
+    const s = active();
+    if (!s) return showList($('almlist'), ['Ekhono kono alarm hoy nai.']);
+    showList($('almlist'), s.alarmLog.length ? [...s.alarmLog].reverse().map(e => e.from + ' - ' + (e.to || (isStale(s) ? '? (data bondho)' : 'ekhono cholche')) + ': ' + e.text) : ['Ekhono kono alarm hoy nai.']);
+  }
+  function judge(s, sample, lim){
+    const before = new Set(s.alarms.map(a => a.id)), r = evalAlarms(sample, s.alarmState, lim);
+    s.alarms = r.active; s.alarmState = r.state;
+    if (s.alarms.some(a => a.level === 'warn' && !before.has(a.id))) beep(600, 150, 1);
+    const at = clock(Date.now()), activeIds = new Set(s.alarms.map(a => a.id));
+    let changed = false;
+    for (const a of s.alarms) if (!before.has(a.id)) { s.alarmLog.push({id:a.id, text:a.text, from:at, to:''}); changed = true; }
+    for (const e of s.alarmLog) if (!e.to && !activeIds.has(e.id)) { e.to = at; changed = true; }
+    while (s.alarmLog.length > LIMITS.maxAlarmLog) s.alarmLog.shift();
+    if (changed && s.id === activeId) showAlarmLog();
+  }
+
+  /* --- Screen tiles & rendering --- */
   function tile(box, label, wide){
     const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('b');
     s.textContent = label; b.textContent = '-';
@@ -1042,34 +2370,35 @@ if (typeof document !== 'undefined') {
     max:tile('info','Max cell'), min:tile('info','Min cell'), temp:tile('info','Temp'),
     chg:tile('info','Charge MOS'), dsg:tile('info','Discharge MOS'), cyc:tile('info','Cycles')};
   const MODE = {chg:'Charge hocche', dsg:'Discharge hocche', idle:'Boshe ache'};
-  const modeWord = document.createElement('span');  // under the current value
+  const modeWord = document.createElement('span');
   T.amp.value.after(modeWord);
-  const socWord = document.createElement('span');   // under the BMS %, until a rest check says it is right
+  const socWord = document.createElement('span');
   socWord.textContent = 'thik na-o hote pare';
   T.soc.value.after(socWord);
   const signed = (x, n) => (x > 0 ? '+' : '') + x.toFixed(n);
 
-  // Like replaceChildren, which older iPhones do not have.
   function fill(box, nodes){ box.textContent = ''; box.append(...nodes); }
   let cellRows = [];
   function buildCells(n){
     cellRows = Array.from({length:n}, (_, i) => {
       const el = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
-      const row = el('div', 'cell'), num = el('i', ''), mid = el('div', ''), bar = el('div', 'bar'), fill = el('div', '');
+      const row = el('div', 'cell'), num = el('i', ''), mid = el('div', ''), bar = el('div', 'bar'), fillEl = el('div', '');
       const tag = el('span', 'tag'), val = el('span', 'val');
       num.textContent = i + 1;
       row.setAttribute('role', 'listitem');
-      bar.append(fill); mid.append(bar); row.append(num, mid, val, tag);
-      return {row, fill, tag, val};
+      bar.append(fillEl); mid.append(bar); row.append(num, mid, val, tag);
+      return {row, fill:fillEl, tag, val};
     });
     fill($('cells'), cellRows.map(c => c.row));
   }
 
   function render(){
+    const s = active();
     const set = (k, v) => setText(T[k].value, v);
-    const b = last && last.basic, c = shown && shown.cells;
-    socWord.hidden = !b || trust.ok;
-    $('notemp').hidden = !b || b.temps.length > 0;
+    const b = s && s.last && s.last.basic, c = s && s.shown && s.shown.cells;
+    const lim = s ? slotLimits(s) : LIMITS;
+    socWord.hidden = !b || (s && s.trust.ok);
+    $('notemp').hidden = !b || (b.temps || []).length > 0;
     if (!b) {
       for (const k in T) set(k, '-');
       setText(modeWord, '-');
@@ -1083,14 +2412,13 @@ if (typeof document !== 'undefined') {
       set('soc', b.soc + ' %');
       $('arc').setAttribute('stroke-dasharray', Math.max(0, Math.min(100, b.soc)) + ' 100');
       set('cap', b.left.toFixed(1) + ' / ' + b.full.toFixed(1) + ' Ah');
-      // With 3 sensors JBD sends the MOS first; checked against the JBD app on a DB24S BMS.
-      const names = b.temps.length === 3 ? ['MOS ', 'T1 ', 'T2 '] : [];
-      set('temp', b.temps.length ? b.temps.map((t, i) => (names[i] || '') + (t === null ? 'sensor?' : t.toFixed(1) + '°C')).join(' / ') : '-');
+      const names = b.tempNames || [];
+      set('temp', (b.temps && b.temps.length) ? b.temps.map((t, i) => (names[i] ? names[i] + ' ' : '') + (t === null ? 'sensor?' : t.toFixed(1) + '°C')).join(' / ') : '-');
       set('chg', b.chg ? 'ON' : 'OFF');
       set('dsg', b.dsg ? 'ON' : 'OFF');
-      set('cyc', String(b.cycles));
-      const trusted = trust.ok && !cellsAreOld();
-      const e = eta(b, trusted ? meanAmp(rows) : b.amp, trusted);   // "cannot tell" needs no 30 s of data
+      set('cyc', String(b.cycles) + (b.soh != null ? ' · SOH ' + b.soh + '%' : ''));
+      const trusted = s.trust.ok && !cellsAreOld(s);
+      const e = eta(b, trusted ? meanAmp(s.rows) : b.amp, trusted);
       set('eta', e ? e.text : '-');
 
       const n = c ? c.length : 0;
@@ -1100,89 +2428,187 @@ if (typeof document !== 'undefined') {
       set('diff', c ? volts(max - min) + ' V' : '-');
       set('max', c ? '#' + (c.indexOf(max) + 1) + ': ' + volts(max) + ' V' : '-');
       set('min', c ? '#' + (c.indexOf(min) + 1) + ': ' + volts(min) + ' V' : '-');
+      const res = s.shown && s.shown.cellRes;
       cellRows.forEach((r, i) => {
-        const part = (c[i] - LIMITS.barLo) / (LIMITS.barHi - LIMITS.barLo);
+        const part = (c[i] - lim.barLo) / (lim.barHi - lim.barLo);
         r.fill.style.width = Math.max(0, Math.min(1, part)) * 100 + '%';
         setText(r.val, volts(c[i]) + ' V');
-        const bal = Math.floor(b.balance / 2 ** i) % 2 === 1;
-        setText(r.tag, [i === hi ? 'max' : i === lo ? 'min' : '', bal ? 'bal' : ''].filter(Boolean).join(' '));
+        const bal = b.balCells ? hasBal(b.balCells, i) : hasBal(b.balance, i);
+        const irText = res && res[i] > 0 ? res[i] + 'mΩ' : '';
+        setText(r.tag, [i === hi ? 'max' : i === lo ? 'min' : '', bal ? 'bal' : '', irText].filter(Boolean).join(' '));
         r.row.className = 'cell' + (i === hi ? ' max' : i === lo ? ' min' : '') +
-          (c[i] > LIMITS.cellHi || c[i] < LIMITS.cellLo ? ' bad' : '');   // red only at the alarm level
+          (c[i] > lim.cellHi || c[i] < lim.cellLo ? ' bad' : '');
       });
     }
-    const bad = trust.bad;
+    const bad = s && s.trust.bad;
     $('socnote').hidden = !bad;
     if (bad) setText($('socnote'), 'BMS dekhay ' + bad.soc + '%, kintu rest voltage ' + volts(bad.avg) +
-      'V/cell onujayi andaj ' + bad.lo + '-' + bad.hi + '%. BMS % thik na-o hote pare. Eta motamuti hishab.');
-    showCounter(); showRate();
+      'V/cell onujayi andaj ' + bad.lo + '-' + bad.hi + '%. BMS % thik na-o hote pare.');
+    showCounter(s); showRate(s); showHealth(s); updateTopControls();
   }
-  // Time of the last reading and the real speed, measured over the last 10 readings.
-  function showRate(){
-    const fresh = state === 'live' && last && !isStale();
+
+  function showHealth(s){
+    const box = $('peaks');
+    box.textContent = '';
+    if (!s || !s.rows.length) { setText($('sagmsg'), 'Load dile (5A+ discharge) kon cell beshi bose jay ta ekhane dekhabe.'); $('saglist').textContent = ''; return; }
+    const p = s.peaks;
+    const rows = [
+      ['Max / Min V', p.maxV > -Infinity ? (p.maxV.toFixed(2) + ' / ' + p.minV.toFixed(2) + ' V') : '-'],
+      ['Peak Charge / Load', '+' + p.maxChgA.toFixed(1) + ' / -' + p.maxDsgA.toFixed(1) + ' A'],
+      ['Peak Power', Math.round(p.maxW) + ' W'],
+      ['Max Cell Diff', p.maxDiff + ' mV'],
+    ];
+    for (const [k, v] of rows) {
+      const d = document.createElement('div'), sp = document.createElement('span'), b = document.createElement('b');
+      sp.textContent = k; b.textContent = v; d.append(sp, b); box.append(d);
+    }
+    const sag = s.sag;
+    if (!sag || !sag.worstDrop || !sag.samples) {
+      setText($('sagmsg'), 'Load test hoy nai (5A+ discharge dile durbol cell dhora porbe).');
+      $('saglist').textContent = '';
+      return;
+    }
+    const drops = sag.worstDrop.map((mv, i) => ({cell:i + 1, mv}));
+    drops.sort((a, b) => b.mv - a.mv);
+    const worst = drops[0];
+    setText($('sagmsg'), (worst.mv > 25 ? 'Durbol cell shondeho: ' : 'Load-e cell thik ache: ') +
+      'Cell #' + worst.cell + ' sobcheye beshi boseche (' + worst.mv.toFixed(0) + ' mV drop @ ' + sag.worstAmp.toFixed(1) + 'A).');
+    setText($('saglist'), 'Top sag: ' + drops.slice(0, 4).map(x => '#' + x.cell + ' (' + x.mv.toFixed(0) + 'mV)').join(' · '));
+  }
+
+  function showConfig(s){
+    const list = $('cfglist'); list.textContent = '';
+    if (!s || !s.config || !s.config.length) {
+      setText($('cfgmsg'), s && s.state === 'live' ? '"BMS settings poro" chaple BMS-er internal limit dekhabe.' : '');
+      return;
+    }
+    setText($('cfgmsg'), 'BMS internal protection & settings:');
+    for (const [k, v] of s.config) {
+      const d = document.createElement('div'), sp = document.createElement('span'), b = document.createElement('b');
+      sp.textContent = k; b.textContent = v; d.append(sp, b); list.append(d);
+    }
+  }
+
+  function showRate(s){
+    const fresh = s && s.state === 'live' && s.last && !isStale(s);
     $('rate').hidden = !fresh;
     if (!fresh) return;
-    const few = rows.slice(-10), first = few[0], end = few[few.length-1];
+    const few = s.rows.slice(-10), first = few[0], end = few[few.length-1];
     const every = few.length > 1 ? (end.t - first.t) / (few.length - 1) / 1000 : 0;
     setText($('rate'), 'Last data ' + clock(new Date(end.wall)) + (every && every < 10 ? ' (protti ' + every.toFixed(1) + ' sec-e)' : ''));
   }
-  function showCounter(){
-    setText($('counts'), 'Ei session: +' + counter.inAh.toFixed(2) + ' Ah / -' + counter.outAh.toFixed(2) + ' Ah, +' +
-      counter.inWh.toFixed(0) + ' Wh / -' + counter.outWh.toFixed(0) + ' Wh');
-    $('gapnote').hidden = !hadGap;
-    const long = Math.round(gaps.ms / 1000);
-    setText($('quality'), gaps.n ? 'Data faka: ' + gaps.n + ' bar, mot ' + (long >= 60 ? Math.floor(long / 60) + ' min ' : '') + long % 60 + ' sec.' +
-      (Math.abs(gaps.ah) >= 0.01 ? ' Oi shomoy andaj ' + signed(gaps.ah, 2) + ' Ah (hishab-e dhora nai).' : '') : 'Data faka: nai');
+  function showCounter(s){
+    const c = s ? s.counter : newCounter(), g = s ? s.gaps : {n:0, ms:0, ah:0};
+    setText($('counts'), 'Ei session: +' + c.inAh.toFixed(2) + ' Ah / -' + c.outAh.toFixed(2) + ' Ah, +' +
+      c.inWh.toFixed(0) + ' Wh / -' + c.outWh.toFixed(0) + ' Wh');
+    $('gapnote').hidden = !(s && s.hadGap);
+    const long = Math.round(g.ms / 1000);
+    setText($('quality'), g.n ? 'Data faka: ' + g.n + ' bar, mot ' + (long >= 60 ? Math.floor(long / 60) + ' min ' : '') + long % 60 + ' sec.' +
+      (Math.abs(g.ah) >= 0.01 ? ' Oi shomoy andaj ' + signed(g.ah, 2) + ' Ah (hishab-e dhora nai).' : '') : 'Data faka: nai');
   }
 
-  /* --- Old data and alarms: runs every second and after every sample --- */
-  // Without a live link the numbers are old at once, not only after staleMs.
-  const isStale = () => !!last && (!['live','demo'].includes(state) || now() - last.t > LIMITS.staleMs);
-  // Cells arrive a moment after the pack reading, so a short age is normal. After a long pause it is not.
-  const cellsAreOld = () => !!shown && (cellsLost || now() - shown.t > LIMITS.cellMaxMs);
+  /* --- Battery ON / OFF & separate Charge/Discharge MOS --- */
+  const isStale = s => !!(s && s.last) && (!['live','demo'].includes(s.state) || now() - s.last.t > LIMITS.staleMs);
+  const cellsAreOld = s => !!(s && s.shown) && (s.cellsLost || now() - s.shown.t > LIMITS.cellMaxMs);
+  const blockNow = (s, kind) => !s || s.state !== 'live' || isStale(s) ? 'Live data nai. Age connect koro.' : switchBlock(kind, s.rows, s.last && s.last.basic, now());
+
+  function showSwitch(){
+    const s = active();
+    const b = s && s.last && s.last.basic, live = s && s.state === 'live' && !isStale(s) && b;
+    const sw = s ? s.sw : {step:'', kind:'off', target:'dsg', at:0, note:''};
+    if (s && sw.step === 'wait' && !live && now() - sw.at > LIMITS.switchMs) s.sw = {step:'', kind:sw.kind, target:sw.target, at:0, note:'Jana jay nai hoyeche kina. Abar connect kore dekho.'};
+    if (s && sw.step === 'arm' && (!live || now() - sw.at > LIMITS.disarmMs || (sw.target === 'dsg' && blockNow(s, sw.kind)))) s.sw = {step:'', kind:sw.kind, target:sw.target, at:0, note:blockNow(s, sw.kind)};
+    const kind = live && (!b.dsg || !b.chg) ? 'on' : 'off';
+    const no = live ? blockNow(s, kind) : 'Connect korle ekhane battery on/off kora jabe.';
+    $('power').className = 'card ' + (!live ? 'na' : b.dsg ? 'on' : 'off');
+    setText($('pword'), !live ? 'Battery ?' : b.dsg ? 'Battery ON' : 'Battery OFF');
+    setText($('pinfo'), !live ? 'Obostha jana nai' : b.dsg ? 'Load/Bike-e current jete pare' : 'Output OFF. Tar-e haat diyo na, bhitore high voltage thake.');
+    $('pbtn').hidden = sw.step === 'arm';
+    setText($('pbtn'), sw.step === 'wait' ? 'Opekkha...' : kind === 'on' ? 'Battery ON koro' : 'Battery OFF koro');
+    $('pbtn').disabled = !live || !!no || sw.step === 'wait' || !!(s && s.order) || s.antVer === 'old';
+    $('pask').hidden = sw.step !== 'arm';
+    const tgtLabel = sw.target === 'chg' ? 'Charge MOS' : 'Battery/Discharge';
+    setText($('pyes'), 'Hae, ' + tgtLabel + ' ' + (sw.kind === 'off' ? 'OFF' : 'ON') + ' koro');
+    if (sw.step === 'arm') {
+      if (sw.target === 'chg') setText($('pq'), 'Charge MOS ' + (sw.kind === 'off' ? 'OFF' : 'ON') + ' korbo? (' + (sw.kind === 'off' ? 'Charge bondho hobe' : 'Charge chalu hobe') + ')');
+      else setText($('pq'), sw.kind === 'on' ? 'Battery ON korbo? Chabi OFF, load kom rakho.' :
+        b.amp <= -LIMITS.stillAmp ? 'LOAD CHOLCHE (' + Math.abs(b.amp).toFixed(1) + 'A). OFF korle motor ar light shathe shathe bondho hobe. Tobu OFF?' : 'Battery OFF korbo? Bike cholonto thakle motor ar light bondho hobe.');
+    }
+    setText($('pnote'), sw.note || (s && s.antVer === 'old' ? 'Purano ANT BMS BLE switch support kore na.' : no));
+    $('offbar').hidden = !(live && !b.dsg);
+    $('chgmosbtn').disabled = !live || sw.step === 'wait' || !!(s && s.order) || s.antVer === 'old';
+    $('dsgmosbtn').disabled = !live || sw.step === 'wait' || !!(s && s.order) || s.antVer === 'old';
+    setText($('chgmosbtn'), live ? ('Charge MOS: ' + (b.chg ? 'ON (OFF koro)' : 'OFF (ON koro)')) : 'Charge MOS ?');
+    setText($('dsgmosbtn'), live ? ('Discharge MOS: ' + (b.dsg ? 'ON (OFF koro)' : 'OFF (ON koro)')) : 'Discharge MOS ?');
+  }
+  $('pbtn').onclick = () => {
+    const s = active(); if (!s) return;
+    const b = s.last && s.last.basic;
+    const kind = b && b.dsg && b.chg ? 'off' : 'on';
+    if (blockNow(s, kind) || s.sw.step || s.order) return showSwitch();
+    s.sw = {step:'arm', kind, target:'dsg', at:now(), note:''};
+    showSwitch(); $('pno').focus();
+  };
+  $('chgmosbtn').onclick = () => {
+    const s = active(); if (!s || !s.last || isStale(s)) return;
+    const kind = s.last.basic.chg ? 'off' : 'on';
+    s.sw = {step:'arm', kind, target:'chg', at:now(), note:''};
+    showSwitch(); $('pno').focus();
+  };
+  $('dsgmosbtn').onclick = () => {
+    const s = active(); if (!s || !s.last || isStale(s)) return;
+    const kind = s.last.basic.dsg ? 'off' : 'on';
+    if (blockNow(s, kind)) { s.sw = {step:'', kind, target:'dsg', at:0, note:blockNow(s, kind)}; return showSwitch(); }
+    s.sw = {step:'arm', kind, target:'dsg', at:now(), note:''};
+    showSwitch(); $('pno').focus();
+  };
+  $('pno').onclick = () => { const s = active(); if (s) { s.sw = {step:'', kind:s.sw.kind, target:'dsg', at:0, note:''}; showSwitch(); } };
+  $('pyes').onclick = () => {
+    const s = active(); if (!s || s.sw.step !== 'arm' || now() - s.sw.at < LIMITS.armMs) return;
+    s.order = {kind: s.sw.target || 'dsg', on: s.sw.kind === 'on'};
+    s.sw = {step:'wait', kind:s.sw.kind, target:s.order.kind, at:now(), note:''};
+    showSwitch();
+  };
+
+  /* --- Periodic status / alarms check --- */
   const CELL_ALARMS = ['cellhi', 'celllo', 'diff'];
   let wasOld = false;
   function showAge(){
-    const old = isStale();
+    const s = active();
+    const old = s ? isStale(s) : false;
     showStatus(old);
     $('values').className = old ? 'old' : '';
     $('stale').hidden = !old;
-    if (old) setText($('stale'), 'Purano data: ' + ageText(now() - last.t) + ' age');
+    if (old && s && s.last) setText($('stale'), 'Purano data: ' + ageText(now() - s.last.t) + ' age');
     if (old !== wasOld) { wasOld = old; drawCharts(); drawCells(true); showAlarmLog(); }
-    if (old && state === 'live') lossBeep();
+    if (old && s && s.state === 'live') lossBeep(s);
 
-    showRate(); showSwitch();
-    const cellsOld = cellsAreOld();
+    showRate(s); showSwitch();
+    const cellsOld = s ? cellsAreOld(s) : false;
     for (const el of [$('cellcard'), T.diff.box, T.max.box, T.min.box]) el.classList.toggle('old', cellsOld);
-    $('nocells').hidden = !!shown && !cellsOld;
-    setText($('nocells'), cellsOld ? 'Purano cell data: ' + ageText(now() - shown.t) + ' age' : 'Ekhono cell data nai.');
+    $('nocells').hidden = !!(s && s.shown) && !cellsOld;
+    setText($('nocells'), cellsOld && s && s.shown ? 'Purano cell data: ' + ageText(now() - s.shown.t) + ' age' : 'Ekhono cell data nai.');
 
+    const alarms = s ? s.alarms : [];
     const text = a => a.text + (old ? ' (purano data)' : cellsOld && CELL_ALARMS.includes(a.id) ? ' (purano cell data)' : '');
     showList($('alert'), alarms.filter(a => a.level === 'red').map(text));
-    // When not all red alarms fit, say how many there are.
     $('more').hidden = $('alert').scrollHeight <= $('alert').clientHeight + 1;
     setText($('more'), 'Mot ' + $('alert').children.length + ' ta alarm. Box-er bhitor scroll koro.');
     showList($('warns'), alarms.filter(a => a.level === 'warn').map(text));
     const mine = alarms.some(a => ['ucell','usoc','uload'].includes(a.id));
     if (!old && mine && !alarms.some(a => a.level === 'red') && now() - lastMine >= LIMITS.beepMs && beep(600, 150, 2)) lastMine = now();
-    if (!old && alarms.some(a => a.level === 'red') && now() - lastRed >= LIMITS.beepMs && beep(880, 150, 3))
-      lastRed = now();
+    if (!old && alarms.some(a => a.level === 'red') && now() - lastRed >= LIMITS.beepMs && beep(880, 150, 3)) lastRed = now();
   }
-  // Touch the box only when its text changes, or a screen reader repeats it every time.
   function showList(box, texts){
     if (texts.join('') === box.textContent) return;
-    fill(box, texts.map(t => {
-      const d = document.createElement('div');
-      d.textContent = t;
-      return d;
-    }));
+    fill(box, texts.map(t => { const d = document.createElement('div'); d.textContent = t; return d; }));
   }
 
-  /* --- Sound --- */
+  /* --- Sound & WakeLock & Night mode --- */
   let audio = null, soundOn = load('bms-sound') !== 'off', lastRed = -Infinity, lastMine = -Infinity;
   function showSound(){
     setText($('sound'), !soundOn ? 'Sound OFF' : audio && audio.state === 'running' ? 'Sound ON' : 'Sound chalu koro');
   }
-  // Browsers allow sound only after a click, so every main button calls this.
   function unlockAudio(){
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1200,14 +2626,12 @@ if (typeof document !== 'undefined') {
     }
     return true;
   }
-  // Two low beeps, once per loss: the page can no longer watch the battery.
-  function lossBeep(){ if (!lossBeeped) { lossBeeped = true; beep(300, 250, 2); } }
+  function lossBeep(s){ if (s && !s.lossBeeped) { s.lossBeeped = true; beep(300, 250, 2); } }
 
-  /* --- Keep the screen on while connected --- */
   let wake = null, wakeBusy = false;
   async function keepAwake(){
-    const want = state === 'live' || state === 'reconnecting';
-    try {  // Bluefy's own function, written from memory and not tested on an iPhone
+    const want = anyLiveCount() > 0;
+    try {
       if (hasBt() && typeof navigator.bluetooth.setScreenDimEnabled === 'function') navigator.bluetooth.setScreenDimEnabled(want);
     } catch (e) {}
     if (!want && wake) { const w = wake; wake = null; w.release().catch(() => {}); }
@@ -1219,24 +2643,23 @@ if (typeof document !== 'undefined') {
         w.addEventListener('release', () => { if (wake === w) { wake = null; showWakeHint(); } });
       } catch (e) {}
       wakeBusy = false;
-      if (wake && state !== 'live' && state !== 'reconnecting') return keepAwake();  // stopped meanwhile
+      if (wake && anyLiveCount() === 0) return keepAwake();
     }
     showWakeHint();
   }
-  function showWakeHint(){ $('wakehint').hidden = !!wake || !(state === 'live' || state === 'reconnecting'); }
+  function showWakeHint(){ $('wakehint').hidden = !!wake || anyLiveCount() === 0; }
 
-  /* --- Black screen: closes by itself when something is wrong --- */
   $('dark').onclick = () => { unlockAudio(); $('night').hidden = false; showNight(); keepAwake(); };
   $('night').onclick = () => { $('night').hidden = true; };
   function showNight(){
     if ($('night').hidden) return;
-    if (state !== 'demo' && (state !== 'live' || isStale()) || alarms.length) { $('night').hidden = true; return; }
-    const b = last && last.basic;
-    setText($('nightval'), b ? (state === 'demo' ? 'DEMO ' : '') + b.volt.toFixed(2) + ' V   ' + signed(b.amp, 2) + ' A' : '-');
+    const s = active();
+    if (!s || (s.state !== 'demo' && (s.state !== 'live' || isStale(s))) || s.alarms.length) { $('night').hidden = true; return; }
+    const b = s.last && s.last.basic;
+    setText($('nightval'), b ? (s.state === 'demo' ? 'DEMO ' : '') + s.name + ': ' + b.volt.toFixed(2) + ' V   ' + signed(b.amp, 2) + ' A' : '-');
   }
 
-  /* --- Own server (optional): sends a copy of the reading every 5 s. Off until a setup link is opened:
-     bms.html#server=https://app.ifadasolar.com/bms/push.php&key=...   The key stays in this browser only. --- */
+  /* --- Optional server push --- */
   const okServer = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)ifadasolar\.com$/.test(x.hostname); } catch (e) { return false; } };
   let server = null, sentAt = 0, sending = false;
   function setServer(v){
@@ -1249,35 +2672,37 @@ if (typeof document !== 'undefined') {
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.get('server')) {
       const v = {url:h.get('server'), key:h.get('key') || ''};
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}   // hide the key
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
       return setServer(v);
     }
     try { setServer(JSON.parse(load('bms-server') || 'null')); } catch (e) { setServer(null); }
   }
   $('srvoff').onclick = () => setServer(null);
   async function sendToServer(){
-    if (!server || sending || state !== 'live' || !last || isStale() || now() - sentAt < LIMITS.sendMs) return;
-    const to = server, b = last.basic, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+    const s = active();
+    if (!server || sending || !s || s.state !== 'live' || !s.last || isStale(s) || now() - sentAt < LIMITS.sendMs) return;
+    const to = server, b = s.last.basic, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
     sending = true; sentAt = now();
     let text;
     try {
       const a = await fetch(to.url, {method:'POST', signal:stop.signal, credentials:'omit',
         headers:{'Content-Type':'application/json', 'X-Key':to.key},
-        body:JSON.stringify({name:$('devname').textContent, volt:b.volt, amp:b.amp, soc:b.soc, left:b.left, full:b.full, cycles:b.cycles,
-          prot:b.prot, chg:b.chg, dsg:b.dsg, temps:b.temps, cells:shown && !cellsAreOld() ? shown.cells : []})});
+        body:JSON.stringify({name:s.name, proto:s.detectedProto, volt:b.volt, amp:b.amp, soc:b.soc, left:b.left, full:b.full, cycles:b.cycles,
+          prot:b.prot, chg:b.chg, dsg:b.dsg, temps:b.temps, cells:s.shown && !cellsAreOld(s) ? s.shown.cells : []})});
       text = a.ok ? 'Server-e data gese: ' + clock(Date.now()) : 'Server nite pare nai (code ' + a.status + ')';
     } catch (e) { text = 'Server-e jay nai. Internet ba server check koro.'; }
     clearTimeout(timer); sending = false;
     if (server === to) setText($('srvmsg'), text);
   }
 
-  /* --- Chart --- */
+  /* --- Charts --- */
   let rangeMin = 5;
   function drawCharts(){
+    const s = active(), rows = s ? s.rows : [];
     const enough = rows.length > 1;
     $('nochart').hidden = enough; $('charts').hidden = !enough;
     if (!enough) return;
-    const newest = rows[rows.length-1], end = newest.t, old = isStale(), oldText = old ? ' (purano)' : '';
+    const newest = rows[rows.length-1], end = newest.t, old = isStale(s), oldText = old ? ' (purano)' : '';
     setText($('cvlabel'), 'Voltage: ' + newest.v.toFixed(2) + ' V' + oldText);
     setText($('calabel'), 'Current: ' + signed(newest.a, 2) + ' A' + oldText + ', + mane charge');
     for (const id of ['cv', 'ca']) $(id).setAttribute('aria-label', $(id + 'label').textContent + '. Chart.');
@@ -1286,15 +2711,15 @@ if (typeof document !== 'undefined') {
     drawOne($('cv'), seen.map(r => ({t:r.t, y:r.v})), start, newest, old ? '--dim' : '--ok', LIMITS.minSpanV, false);
     drawOne($('ca'), seen.map(r => ({t:r.t, y:r.a})), start, newest, old ? '--dim' : '--line2', LIMITS.minSpanA, true);
   }
-  /* --- Cell history: every cell in grey, the chosen one in colour --- */
-  let cellAt = -Infinity, cellMv = true;                     // cellMv: distance from the average, else volts
+  let cellAt = -Infinity, cellMv = true;
   $('cellpick').onchange = () => drawCells(true);
   $('cellmode').onclick = () => { cellMv = !cellMv; setText($('cellmode'), cellMv ? 'Gor theke (mV)' : 'Voltage (V)'); drawCells(true); };
   function drawCells(force){
-    if (!force && now() - cellAt < LIMITS.cellDrawMs) return;   // 24 lines: not needed every second
+    const s = active(), rows = s ? s.rows : [];
+    if (!force && now() - cellAt < LIMITS.cellDrawMs) return;
     cellAt = now();
     const newest = rows[rows.length-1];
-    const start = newest && Math.min(newest.t - 60000, rangeMin ? newest.t - rangeMin * 60000 : rows[0].t);
+    const start = newest && Math.min(newest.t - 60000, rangeMin ? Math.max(rows[0].t, newest.t - rangeMin * 60000) : rows[0].t);
     const seen = newest ? rows.filter(r => r.t >= start) : [], stats = cellOffsets(seen);
     $('cc').hidden = !stats;
     const pick = $('cellpick'), n = stats ? stats.off.length : 0;
@@ -1305,23 +2730,24 @@ if (typeof document !== 'undefined') {
     }
     if (!stats) return setText($('cellinfo'), 'Cell data joma hocche...');
     const far = stats.off.reduce((b, x, i) => Math.abs(x) > Math.abs(stats.off[b]) ? i : b, 0);
-    const k = +pick.value ? +pick.value - 1 : far, off = stats.off[k], old = isStale() || cellsAreOld();
+    const k = +pick.value ? +pick.value - 1 : far, off = stats.off[k], old = isStale(s) || cellsAreOld(s);
     setText($('cellinfo'), (old ? '(purano) ' : '') + 'Cell #' + (k + 1) + ': gor theke ' + signed(off, 1) + ' mV. ' +
       (Math.abs(off) <= LIMITS.slackMv ? 'Choto parthokko, normal.' : 'Beshi parthokko, nojor rakho.') +
       ' Shobcheye alada #' + (far + 1) + ' (' + signed(stats.off[far], 1) + ' mV).');
     const cv = $('cc'), w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
     if (!w) return;
     cv.setAttribute('aria-label', $('cellinfo').textContent + ' Chart.');
-    const parts = cellParts(seen, LIMITS.cellPoints).map(s => s.filter(r => r.cells.length === n)
+    const parts = cellParts(seen, LIMITS.cellPoints).map(seg => seg.filter(r => r.cells.length === n)
       .map(r => { const a = cellMv ? r.cells.reduce((x, y) => x + y, 0) / n : 0; return {t:r.t, y:r.cells.map(c => c - a)}; }));
     let lo = Infinity, hi = -Infinity;
-    for (const s of parts) for (const q of s) for (const y of q.y) { if (y < lo) lo = y; if (y > hi) hi = y; }
+    for (const seg of parts) for (const q of seg) for (const y of q.y) { if (y < lo) lo = y; if (y > hi) hi = y; }
+    if (!Number.isFinite(lo)) return;
     if (hi - lo < 10) { const m = (hi + lo) / 2; lo = m - 5; hi = m + 5; }
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), col = v => css.getPropertyValue(v).trim();
     g.scale(dpr, dpr);
     const L = 50, R = w - 6, top = 10, bot = h - 20, end = newest.t;
-    const X = t => L + (t - start) / (end - start) * (R - L), Y = y => bot - (y - lo) / (hi - lo) * (bot - top);
+    const X = t => L + (t - start) / ((end - start) || 1) * (R - L), Y = y => bot - (y - lo) / (hi - lo) * (bot - top);
     g.font = '12px system-ui,sans-serif'; g.fillStyle = col('--dim'); g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
     for (const y of [lo, (lo + hi) / 2, hi]) {
       g.strokeStyle = col('--rule'); g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(R, Y(y)); g.stroke();
@@ -1329,16 +2755,44 @@ if (typeof document !== 'undefined') {
     }
     g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(clock(newest.wall - (end - start)), L, h - 4);
     g.textAlign = 'right'; g.fillText(clock(newest.wall), R, h - 4);
-    const line = i => { for (const s of parts) {
-      if (s.length === 1) { g.fillRect(X(s[0].t) - 1, Y(s[0].y[i]) - 1, 2, 2); continue; }
-      g.beginPath(); s.forEach((q, j) => j ? g.lineTo(X(q.t), Y(q.y[i])) : g.moveTo(X(q.t), Y(q.y[i]))); g.stroke(); } };
+    const line = i => { for (const seg of parts) {
+      if (seg.length === 1) { g.fillRect(X(seg[0].t) - 1, Y(seg[0].y[i]) - 1, 2, 2); continue; }
+      g.beginPath(); seg.forEach((q, j) => j ? g.lineTo(X(q.t), Y(q.y[i])) : g.moveTo(X(q.t), Y(q.y[i]))); g.stroke(); } };
     g.lineJoin = 'round'; g.globalAlpha = .35; g.strokeStyle = g.fillStyle = col('--dim');
     for (let i = 0; i < n; i++) if (i !== k) line(i);
     g.globalAlpha = 1; g.lineWidth = 2.5; g.strokeStyle = g.fillStyle = col(old ? '--dim' : '--line2'); line(k);
   }
+  function drawOne(cv, pts, start, newest, colour, minSpan, zero){
+    const end = newest.t, w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (!w) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+    g.scale(dpr, dpr);
+    let lo = zero ? 0 : Infinity, hi = zero ? 0 : -Infinity;
+    for (const p of pts) { if (p.y < lo) lo = p.y; if (p.y > hi) hi = p.y; }
+    if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
+    const L = 46, R = w - 6, top = 10, bot = h - 20;
+    const X = t => L + (t - start) / ((end - start) || 1) * (R - L), Y = y => bot - (y - lo) / (hi - lo) * (bot - top);
+    const hline = (y, c) => { g.strokeStyle = c; g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); };
+    g.font = '12px system-ui,sans-serif'; g.fillStyle = col('--dim'); g.lineWidth = 1;
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const y of [lo, (lo + hi) / 2, hi]) { hline(Y(y), col('--rule')); g.fillText(y.toFixed(1), L - 6, Y(y)); }
+    if (zero) hline(Y(0), col('--dim'));
+    g.textBaseline = 'alphabetic';
+    g.textAlign = 'left'; g.fillText(clock(newest.wall - (end - start)), L, h - 4);
+    g.textAlign = 'right'; g.fillText(clock(newest.wall), R, h - 4);
+    g.strokeStyle = g.fillStyle = col(colour); g.lineWidth = 2; g.lineJoin = 'round';
+    for (const seg of segments(pts)) {
+      const line = downsample(seg, X(seg[seg.length-1].t) - X(seg[0].t));
+      if (line.length === 1) { g.fillRect(X(line[0].t) - 1, Y(line[0].y) - 1, 2, 2); continue; }
+      g.beginPath();
+      line.forEach((p, i) => i ? g.lineTo(X(p.t), Y(p.y)) : g.moveTo(X(p.t), Y(p.y)));
+      g.stroke();
+    }
+  }
 
-  /* --- The user's own limits, kept in this browser --- */
-  const U = {cell:['ucell', 3.3, 3.65, 'Cell voltage'], soc:['usoc', 10, 100, 'BMS %'], amp:['uamp', 1, 500, 'Load amp']};
+  /* --- User alerts --- */
+  const U = {cell:['ucell', 1.8, 4.35, 'Cell voltage'], soc:['usoc', 10, 100, 'BMS %'], amp:['uamp', 1, 500, 'Load amp']};
   function setUser(show){
     const next = {}, bad = [];
     for (const k in U) {
@@ -1358,43 +2812,69 @@ if (typeof document !== 'undefined') {
     try { const v = JSON.parse(load('bms-user') || '{}'); for (const k in U) $(U[k][0]).value = typeof v[k] === 'string' ? v[k] : ''; } catch (e) {}
     setUser(false);
   }
-  function drawOne(cv, pts, start, newest, colour, minSpan, zero){
-    const end = newest.t, w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
-    if (!w) return;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
-    const col = n => css.getPropertyValue(n).trim();
-    g.scale(dpr, dpr);
-    let lo = zero ? 0 : Infinity, hi = zero ? 0 : -Infinity;
-    for (const p of pts) { if (p.y < lo) lo = p.y; if (p.y > hi) hi = p.y; }
-    if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
-    const L = 46, R = w - 6, top = 10, bot = h - 20;
-    const X = t => L + (t - start) / (end - start) * (R - L), Y = y => bot - (y - lo) / (hi - lo) * (bot - top);
-    const hline = (y, c) => { g.strokeStyle = c; g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); };
-    g.font = '12px system-ui,sans-serif'; g.fillStyle = col('--dim'); g.lineWidth = 1;
-    g.textAlign = 'right'; g.textBaseline = 'middle';
-    for (const y of [lo, (lo + hi) / 2, hi]) { hline(Y(y), col('--rule')); g.fillText(y.toFixed(1), L - 6, Y(y)); }
-    if (zero) hline(Y(0), col('--dim'));
-    g.textBaseline = 'alphabetic';
-    g.textAlign = 'left'; g.fillText(clock(newest.wall - (end - start)), L, h - 4);
-    g.textAlign = 'right'; g.fillText(clock(newest.wall), R, h - 4);
-    g.strokeStyle = g.fillStyle = col(colour); g.lineWidth = 2; g.lineJoin = 'round';
-    for (const s of segments(pts)) {
-      const line = downsample(s, X(s[s.length-1].t) - X(s[0].t));
-      if (line.length === 1) { g.fillRect(X(line[0].t) - 1, Y(line[0].y) - 1, 2, 2); continue; }
-      g.beginPath();
-      line.forEach((p, i) => i ? g.lineTo(X(p.t), Y(p.y)) : g.moveTo(X(p.t), Y(p.y)));
-      g.stroke();
+
+  /* --- Session History (IndexedDB) --- */
+  async function refreshHistoryList(){
+    savedSessions = await idbAll('sessions');
+    savedSessions.sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
+    const box = $('histlist');
+    if (!savedSessions.length) { box.textContent = 'Ekhono kono saved session nai.'; return; }
+    box.textContent = '';
+    for (const sess of savedSessions.slice(0, 30)) {
+      const item = document.createElement('div'); item.className = 'hist-item';
+      const title = document.createElement('b');
+      title.textContent = (sess.name || 'Battery') + ' (' + String(sess.proto || 'BMS').toUpperCase() + ') — ' + new Date(sess.startedAt).toLocaleString();
+      const info = document.createElement('p'); info.className = 'small';
+      const c = sess.counter || newCounter(), p = sess.peaks || newPeaks();
+      info.textContent = '+' + c.inAh.toFixed(2) + ' / -' + c.outAh.toFixed(2) + ' Ah · ' +
+        (p.maxV > -Infinity ? (p.minV.toFixed(2) + '-' + p.maxV.toFixed(2) + 'V · ') : '') + (sess.rows || []).length + ' pts';
+      const row = document.createElement('div'); row.className = 'row';
+      const bView = document.createElement('button'); bView.textContent = 'Chart dekho';
+      bView.onclick = () => loadHistorySession(sess);
+      const bCsv = document.createElement('button'); bCsv.textContent = 'CSV';
+      bCsv.onclick = () => downloadCsv(sess.rows || [], (sess.name || 'bms').replace(/\W+/g, '_') + '.csv');
+      const bDel = document.createElement('button'); bDel.textContent = 'Delete';
+      bDel.onclick = async () => { await idbDel('sessions', sess.id); refreshHistoryList(); };
+      row.append(bView, bCsv, bDel);
+      item.append(title, info, row);
+      box.append(item);
     }
   }
+  function loadHistorySession(sess){
+    const hid = 'hist:' + sess.id;
+    const hs = makeSlot(hid, {name:sess.name || 'History', proto:sess.proto || 'auto', chem:sess.chem || 'auto'});
+    hs.state = 'history'; hs.stateText = 'Saved session (' + new Date(sess.startedAt).toLocaleString() + ')';
+    const baseT = sess.rows && sess.rows.length ? sess.rows[0].wall : 0;
+    hs.rows = (sess.rows || []).map(r => Object.assign({}, r, {t: r.wall - baseT, source:'history'}));
+    hs.counter = sess.counter || newCounter();
+    hs.peaks = sess.peaks || newPeaks();
+    hs.alarmLog = sess.alarmLog || [];
+    if (hs.rows.length) {
+      const lastR = hs.rows[hs.rows.length - 1];
+      hs.last = {basic:{volt:lastR.v, amp:lastR.a, soc:lastR.soc, left:0, full:0, cycles:0, temps:lastR.temps || [], prot:lastR.prot || 0, fet:lastR.fet || 0, chg:!!(lastR.fet&1), dsg:!!(lastR.fet&2)}, t:lastR.t};
+      if (lastR.cells) hs.shown = {cells:lastR.cells, t:lastR.t};
+    }
+    slots.set(hid, hs);
+    selectSlot(hid);
+    $('top').scrollIntoView({behavior:'smooth'});
+  }
 
-  /* --- CSV and copy --- */
-  function fileName(){
+  /* --- CSV & Profile controls --- */
+  function fileName(s){
     const d = new Date();
-    return (state === 'demo' ? 'demo-' : '') + 'bms-' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) +
-      '-' + two(d.getHours()) + two(d.getMinutes()) + '.csv';
+    const prefix = s && s.state === 'demo' ? 'demo-' : s ? (s.name.replace(/[^\w-]+/g, '-').toLowerCase() + '-') : '';
+    return prefix + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '-' + two(d.getHours()) + two(d.getMinutes()) + '.csv';
   }
   const say = t => setText($('toolmsg'), t);
+  function downloadCsv(rows, name){
+    if (!rows.length) return say('Ekhono data nai.');
+    const url = URL.createObjectURL(new Blob([toCsv(rows)], {type:'text/csv'})), a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    say('CSV: ' + a.download + '. File na pele CSV copy chapo.');
+    return true;
+  }
   async function copyText(text){
     $('copybox').hidden = true;
     try { await navigator.clipboard.writeText(text); say('Copy hoyeche.'); return true; } catch (e) {}
@@ -1407,32 +2887,118 @@ if (typeof document !== 'undefined') {
     return ok;
   }
 
-  /* --- Buttons --- */
-  // The second tap of a double tap would hit a button that just changed its meaning.
-  const tooSoon = () => now() - changedAt < LIMITS.tapMs;
-  $('go').onclick = () => tooSoon() ? null : isBusy() ? stop() : connect();
-  $('demo').onclick = () => tooSoon() ? null : state === 'demo' ? stopDemo() : startDemo();
-  $('reset').onclick = () => { counter = newCounter(); hadGap = false; gaps.ah = 0; showCounter(); };
+  $('pickproto').onchange = () => { const s = active(); if (s) { s.proto = $('pickproto').value; saveProfile(s); loadProfileForm(s); } };
+  $('pickchem').onchange = () => { const s = active(); if (s) { s.chem = $('pickchem').value; saveProfile(s); loadProfileForm(s); render(); showAge(); } };
+
+  $('psave').onclick = () => {
+    const s = active(); if (!s) return;
+    s.name = $('bname').value.trim() || s.name;
+    s.proto = $('bproto').value;
+    s.chem = $('bchem').value;
+    const hiV = readLimit($('bhi').value, 2.0, 4.9), loV = readLimit($('blo').value, 1.0, 4.0);
+    if (hiV && loV && !Number.isNaN(hiV) && !Number.isNaN(loV) && hiV > loV + 0.2) {
+      s.customLim = {cellHi:Math.round(hiV * 1000), cellLo:Math.round(loV * 1000)};
+    }
+    s.password = $('bpwd').value.trim();
+    s.mac = $('bmac').value.trim();
+    s.invertAmp = $('binvert').checked;
+    saveProfile(s);
+    loadProfileForm(s);
+    updateTopControls(); renderGarage(); render(); showAge();
+    setText($('pstat'), 'Profile save hoyeche.');
+  };
+  $('punlock').onclick = async () => {
+    $('psave').click();
+    const s = active(); if (!s || !s.link || s.link.dead) return;
+    const targetProto = s.detectedProto || s.proto;
+    setText($('pstat'), 'Unlock try kortesi...');
+    if (targetProto === 'jbd') {
+      const ok = await tryJbdUnlock(s, s.link);
+      setText($('pstat'), ok ? 'Unlock hoyeche!' : 'Unlock hoy nai. Password ba MAC thik ache kina dekho.');
+    } else if (targetProto === 'ant') {
+      await write(s.link, buildAntAuth(s.password || '123456789abc'), true).catch(() => {});
+      setText($('pstat'), 'ANT auth pathano hoyeche.');
+    } else if (targetProto === 'auto') {
+      const ok = await tryJbdUnlock(s, s.link);
+      if (ok) {
+        setText($('pstat'), 'JBD unlock hoyeche!');
+      } else {
+        await write(s.link, buildAntAuth(s.password || '123456789abc'), true).catch(() => {});
+        setText($('pstat'), 'JBD + ANT auth pathano hoyeche.');
+      }
+    }
+  };
+  $('bforget').onclick = async () => {
+    const s = active(); if (!s || isDemoId(s.id) || s.id.startsWith('hist:')) return;
+    if (!confirm('"' + s.name + '" battery profile muche felbo?')) return;
+    stopSlot(s);
+    slots.delete(s.id);
+    saveProfilesCache();
+    await idbDel('profiles', s.id);
+    const first = Array.from(slots.keys())[0] || null;
+    activeId = first;
+    if (activeId) selectSlot(activeId);
+    else { updateTopControls(); render(); drawCharts(); drawCells(true); showAge(); renderGarage(); }
+  };
+
+  $('cfgread').onclick = () => {
+    const s = active();
+    if (!s || s.state !== 'live') return;
+    s.cfgReq = true;
+    setText($('cfgmsg'), 'BMS theke settings pora hocche...');
+  };
+  $('sagreset').onclick = () => {
+    const s = active();
+    if (s) { s.peaks = newPeaks(); s.sag = newSag(); showHealth(s); }
+  };
+
+  /* --- Main buttons --- */
+  const tooSoon = s => s && now() - s.changedAt < LIMITS.tapMs;
+  $('go').onclick = () => {
+    const s = active();
+    if (tooSoon(s)) return;
+    if (isSlotBusy(s)) return stopSlot(s);
+    if (s && devices.has(s.id) && !isDemoId(s.id)) {
+      const my = ++s.gen;
+      s.lossBeeped = false;
+      setSlotState(s, 'connecting');
+      return runSlot(s, devices.get(s.id), my);
+    }
+    connectDevice(true);
+  };
+  $('addnew').onclick = () => { if (!tooSoon(active())) connectDevice(false); };
+  $('addprof').onclick = () => {
+    const pid = 'prof:' + Date.now();
+    const chosenProto = $('pickproto').value || 'auto';
+    const chosenChem = $('pickchem').value || 'auto';
+    const num = Array.from(slots.values()).filter(x => !isDemoId(x.id) && !x.id.startsWith('hist:')).length + 1;
+    const sl = makeSlot(pid, { name:'Battery ' + num, proto:chosenProto, chem:chosenChem });
+    clearSlotData(sl);
+    slots.set(pid, sl);
+    saveProfile(sl);
+    selectSlot(pid);
+    $('profbox').open = true;
+    setText($('pstat'), 'Offline profile toiri hoyeche. Naam/brand/password diye "Profile save" chapo.');
+  };
+  $('demo').onclick = () => { const s = active(); if (!tooSoon(s)) (slots.has('demo') || slots.has('demo2')) ? stopDemo() : startDemo(); };
+  $('reset').onclick = () => { const s = active(); if (s) { s.counter = newCounter(); s.hadGap = false; s.gaps.ah = 0; showCounter(s); } };
   $('sound').onclick = () => {
     const running = audio && audio.state === 'running';
-    soundOn = soundOn && running ? false : true;
+    soundOn = !(soundOn && running);
     save('bms-sound', soundOn ? 'on' : 'off');
     if (soundOn) unlockAudio().then(() => beep(880, 100, 1));
     showSound();
   };
   $('csv').onclick = () => {
-    if (!rows.length) return say('Ekhono data nai.');
-    const url = URL.createObjectURL(new Blob([toCsv(rows)], {type:'text/csv'})), a = document.createElement('a');
-    a.href = url; a.download = fileName();
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-    unsaved = false;
-    say('CSV: ' + a.download + '. File na pele CSV copy chapo.');
+    const s = active();
+    if (!s || !s.rows.length) return say('Ekhono data nai.');
+    if (downloadCsv(s.rows, fileName(s))) s.unsaved = false;
   };
   $('csvcopy').onclick = async () => {
-    if (!rows.length) return say('Ekhono data nai.');
-    const n = rows[rows.length-1];
-    if (await copyText(toCsv(rows)) && rows[rows.length-1] === n) unsaved = false;
+    const s = active();
+    if (!s || !s.rows.length) return say('Ekhono data nai.');
+    const n = s.rows[s.rows.length-1];
+    if (await copyText(toCsv(s.rows)) && s.rows[s.rows.length-1] === n) s.unsaved = false;
   };
   $('logbox').ontoggle = showLog;
   $('logcopy').onclick = () => copyText(logRows.join('\n'));
@@ -1442,8 +3008,7 @@ if (typeof document !== 'undefined') {
   const setRange = m => {
     rangeMin = m;
     rangeButtons.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.min === m)));
-    drawCharts();
-    drawCells(true);
+    drawCharts(); drawCells(true);
   };
   rangeButtons.forEach(b => b.onclick = () => setRange(+b.dataset.min));
 
@@ -1463,13 +3028,31 @@ if (typeof document !== 'undefined') {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     $(b.dataset.to).scrollIntoView({behavior:calm ? 'auto' : 'smooth', block:'start'});
     if (b.dataset.to === 'ubox') $('ubox').open = true;
+    if (b.dataset.to === 'histbox') $('histbox').open = true;
   };
 
-  /* --- Start --- */
-  clearData();
-  loadUser(); setTheme(theme); setRange(5); showSound(); render(); goIdle(); showSwitch();
-  if (!hasBt()) for (const ms of [500, 1500, 4000]) setTimeout(() => { if (state === 'idle' && hasBt()) goIdle(); }, ms);
-  readSetup();
+  /* --- Startup --- */
+  async function init(){
+    loadUser(); setTheme(theme); setRange(5); showSound();
+    let profs = await idbAll('profiles');
+    if (!profs.length) {
+      try { profs = JSON.parse(load('bms-profiles') || '[]'); } catch (e) { profs = []; }
+    }
+    for (const p of profs) {
+      if (p && p.id && !slots.has(p.id)) {
+        const sl = makeSlot(p.id, p);
+        clearSlotData(sl);
+        slots.set(p.id, sl);
+      }
+    }
+    if (slots.size) activeId = slots.keys().next().value;
+    if (activeId) loadProfileForm(active());
+    renderGarage(); updateTopControls(); render(); showAge(); showSwitch(); showAlarmLog();
+    if (!hasBt()) for (const ms of [500, 1500, 4000]) setTimeout(() => { if (hasBt()) { updateTopControls(); showAge(); } }, ms);
+    readSetup();
+    refreshHistoryList();
+  }
+  init();
   window.addEventListener('hashchange', readSetup);
   setInterval(() => { showAge(); showNight(); sendToServer(); }, 1000);
   window.addEventListener('resize', () => { drawCharts(); drawCells(true); });
@@ -1480,7 +3063,10 @@ if (typeof document !== 'undefined') {
     keepAwake(); showAge();
     if (audio && soundOn) unlockAudio();
   });
-  window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => {
+    for (const s of slots.values()) if (s.rows.length && s.sessionId && s.state !== 'demo' && s.state !== 'history') persistSession(s);
+    if (Array.from(slots.values()).some(s => s.unsaved)) { e.preventDefault(); e.returnValue = ''; }
+  });
 }
 </script>
 </body>
