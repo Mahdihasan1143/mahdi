@@ -154,7 +154,7 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
     <div class="prow"><svg id="picon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
       <div><b id="pword">Battery ?</b><span id="pinfo"></span></div>
       <button id="pbtn" disabled>Battery OFF koro</button></div>
-    <div id="pask" hidden><p id="pq"></p><div class="row"><button id="pno">Na, thak</button><button id="pyes" disabled>Hae</button></div></div>
+    <div id="pask" hidden><p id="pq"></p><div class="row"><button id="pno">Na, thak</button><button id="pyes">Hae</button></div></div>
     <p id="pnote" class="small" role="status"></p>
   </section>
   <div class="grid" id="info"></div>
@@ -230,12 +230,9 @@ function switchBlock(kind, rows, basic, t){
   if (!basic || !newest || t - newest.t > 3000) return 'Live data nai. Age connect koro.';
   const fault = basic.prot & ~SOFT_LOCK;
   if (kind === 'on') return fault ? 'BMS protection ache, age karon thik koro.' : '';
-  const few = rows.filter(r => t - r.t <= LIMITS.stillMs);
-  // Every reading of the last 10 s must be there and show no real load.
-  if (few.some(r => r.a <= -LIMITS.stillAmp)) return 'Load cholche. Bike thamao, 10 second opekkha koro.';
-  if (few.some(r => r.a >= LIMITS.stillAmp)) return 'Charge hocche. Age charger khulo.';
-  if (few.length < 7 || few[0].t > t - LIMITS.stillMs + 2000) return 'Dekhchi bike thamano kina, 10 second opekkha koro.';
-  return '';
+  // A load does not block OFF: the owner may need it as an emergency stop. The question then warns about it.
+  // While charging, OFF would push the charge current through the closed MOS and heat it.
+  return newest.a >= LIMITS.stillAmp ? 'Charge hocche. Age charger khulo.' : '';
 }
 
 // Every threshold is here. Cell values are whole mV, so 3.650 V exactly is not "over 3.65".
@@ -245,7 +242,7 @@ const LIMITS = Object.freeze({
   modeAmp:0.2, restAmp:0.5, restMs:300000, gapMs:10000, socSlack:15,
   etaAmp:0.5, etaWindowMs:60000, etaMinMs:30000, etaMaxH:48,
   staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60, sendMs:5000, lateMs:2500, cellMaxMs:4000, gapFillMs:1800000, maxAlarmLog:50, cellDrawMs:3000, cellPoints:240, slackMv:20,
-  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, stillMs:10000, stillAmp:0.3, armMs:2000, disarmMs:15000, switchMs:6000, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
+  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, stillAmp:0.3, armMs:600, disarmMs:15000, switchMs:6000, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
   barLo:2500, barHi:3650, minSpanV:1, minSpanA:2,
 });
 
@@ -816,9 +813,9 @@ if (typeof document !== 'undefined') {
     setText($('pbtn'), sw.step === 'wait' ? 'Opekkha...' : kind === 'on' ? 'Battery ON koro' : 'Battery OFF koro');
     $('pbtn').disabled = !!no || sw.step === 'wait' || !!order;
     $('pask').hidden = sw.step !== 'arm';
-    const left = Math.ceil((LIMITS.armMs - (now() - sw.at)) / 1000);
-    $('pyes').disabled = sw.step !== 'arm' || left > 0;
-    setText($('pyes'), (sw.kind === 'off' ? 'Hae, OFF koro' : 'Hae, ON koro') + (left > 0 && sw.step === 'arm' ? ' (' + left + ')' : ''));
+    setText($('pyes'), sw.kind === 'off' ? 'Hae, OFF koro' : 'Hae, ON koro');
+    if (sw.step === 'arm') setText($('pq'), sw.kind === 'on' ? 'Battery ON korbo? Chabi OFF, throttle chhara rakho.' :
+      b.amp <= -LIMITS.stillAmp ? 'LOAD CHOLCHE (' + Math.abs(b.amp).toFixed(1) + 'A). OFF korle motor ar light shathe shathe bondho hobe. Tobu OFF?' : 'Battery OFF korbo? Bike cholonto thakle motor ar light bondho hobe.');
     setText($('pnote'), sw.note || no);
     $('offbar').hidden = !(live && !b.dsg);
   }
@@ -826,13 +823,12 @@ if (typeof document !== 'undefined') {
     const kind = last && last.basic && last.basic.dsg && last.basic.chg ? 'off' : 'on';
     if (blockNow(kind) || sw.step || order) return showSwitch();
     sw = {step:'arm', kind, at:now(), note:''};
-    setText($('pq'), kind === 'off' ? 'Bike thamano ar chabi OFF ache? Cholonto bike-e OFF korle durghotona hobe.' : 'Chabi OFF, throttle chhara, ar keu tar-e haat dey nai?');
     showSwitch();
     $('pno').focus();
   };
   $('pno').onclick = () => { sw = {step:'', kind:sw.kind, at:0, note:''}; showSwitch(); };
   $('pyes').onclick = () => {
-    if (sw.step !== 'arm' || now() - sw.at < LIMITS.armMs) return;
+    if (sw.step !== 'arm' || now() - sw.at < LIMITS.armMs) return;   // the second half of a double tap
     order = sw.kind; sw = {step:'wait', kind:order, at:now(), note:''};
     showSwitch();
   };
