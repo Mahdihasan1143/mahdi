@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BMS Monitor</title>
 <style>
-:root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#16211c;--dim:#5c6a63;--ok:#0b7a4b;--on:#fff;--bad:#c02a1d;--warn:#855400;--line2:#1f5fa8;--rule:#d9dfdc}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101513;--card:#1a211e;--ink:#eaf0ed;--dim:#9aa8a1;--ok:#4cc88d;--on:#101513;--bad:#ff7a6b;--warn:#f0b84a;--line2:#7db4ff;--rule:#323c37}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#101513;--card:#1a211e;--ink:#eaf0ed;--dim:#9aa8a1;--ok:#4cc88d;--on:#101513;--bad:#ff7a6b;--warn:#f0b84a;--line2:#7db4ff;--rule:#323c37}
+:root{color-scheme:light;--bg:#eef2f0;--card:#fff;--ink:#12201a;--dim:#55645c;--ok:#0a7547;--on:#fff;--bad:#bd2718;--warn:#7f5000;--line2:#1b5aa3;--rule:#d5ddd9;--glow:#dff1e8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1210;--card:#161e1a;--ink:#edf3f0;--dim:#9cada4;--ok:#45d18f;--on:#07140e;--bad:#ff8172;--warn:#f3bd55;--line2:#82b8ff;--rule:#2b3731;--glow:#15382a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1210;--card:#161e1a;--ink:#edf3f0;--dim:#9cada4;--ok:#45d18f;--on:#07140e;--bad:#ff8172;--warn:#f3bd55;--line2:#82b8ff;--rule:#2b3731;--glow:#15382a}
 *{box-sizing:border-box}
+@keyframes beat{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
 body{margin:0 auto;max-width:640px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;
-  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 header>div{flex:1;min-width:0}
 h1{font-size:20px;line-height:1.25;margin:0}
 h2{font-size:16px;margin:0 0 8px}
 #devname{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
-button{min-height:44px;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+button{min-height:44px;padding:10px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--line2);outline-offset:2px}
 button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
@@ -25,7 +27,7 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .row>button{flex:1 1 auto}
 .main>button{flex:1 1 0}
-.card{background:var(--card);border-radius:10px;padding:12px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:16px;margin:12px 0}
 .small{color:var(--dim);font-size:14px;margin:8px 0 0}
 /* Black page: the phone stays unlocked, so data keeps coming, but the screen uses little power. */
 #night{position:fixed;inset:0;z-index:9;width:100%;height:100%;border:0;border-radius:0;background:#000;color:#8a8a8a;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
@@ -35,9 +37,10 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 #stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;margin:6px 0 12px;padding-top:6px;background:var(--bg)}
 #stick>*{margin:0 0 6px}
 #banner{padding:8px;border-radius:10px;background:repeating-linear-gradient(135deg,#ffd75e 0 14px,#f7c233 14px 28px);color:#1c1600;text-align:center;font-weight:700}
-#status{margin:0 0 12px}
+#status{margin:0 0 8px}
+#rate{margin:0 0 12px}
 #dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--dim);margin-right:6px}
-#dot.live{background:var(--ok)}#dot.wait{background:var(--warn)}#dot.error{background:var(--bad)}
+#dot.live{background:var(--ok);animation:beat 1.6s ease-in-out infinite}#dot.wait{background:var(--warn)}#dot.error{background:var(--bad)}
 #stale{width:fit-content;background:var(--card);padding:4px 10px;border-radius:10px;border:1px solid var(--warn);color:var(--warn);font-weight:600}
 #alert{max-height:30vh;overflow:auto}
 #alert:empty,#warns:empty{display:none}
@@ -49,10 +52,39 @@ button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
 @media(max-width:640px){#alert div{padding:4px 10px;margin-bottom:4px;font-size:14px;line-height:1.3}}
 #socnote{border:1px solid var(--warn)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.grid>div{background:var(--card);border-radius:10px;padding:12px;min-width:0}
-.grid span{display:block;color:var(--dim);font-size:14px}
+.grid>div{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:12px 14px;min-width:0}
+.grid span,#hero span{display:block;color:var(--dim);font-size:14px}
 .grid b{display:block;font-size:17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-#hero b{font-size:clamp(20px,6.5vw,26px);line-height:1.25;white-space:nowrap}
+/* The main panel: charge ring on the left, the three numbers that matter beside and below it. */
+#hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;align-items:center;margin:12px 0;padding:18px 16px;border:1px solid var(--rule);border-radius:24px;background:linear-gradient(160deg,var(--glow),var(--card) 62%)}
+#hero b{display:block;font-variant-numeric:tabular-nums;font-size:clamp(20px,6.4vw,26px);line-height:1.25;white-space:nowrap}
+#ringbox{position:relative;grid-row:span 3;width:100%;max-width:176px;aspect-ratio:1;justify-self:center}
+#ring{width:100%;height:100%;fill:none;stroke-width:9;stroke-linecap:round}
+#ring circle{stroke:var(--rule)}
+#ring #arc{stroke:var(--ok);transition:stroke-dasharray .5s}
+#arc[stroke-dasharray^="0 "]{visibility:hidden}
+#ringbox>div{position:absolute;inset:18%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#ringbox span{font-size:12px;line-height:1.25}
+.old #arc{stroke:var(--dim)!important}
+/* Battery ON / OFF */
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.prow>div{flex:1 1 130px;min-width:0}
+.prow b{display:block;font-size:18px}
+.prow span{display:block;color:var(--dim);font-size:14px}
+#picon{width:44px;height:44px;padding:9px;border-radius:50%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;background:var(--bg);color:var(--dim)}
+.on #picon{background:var(--ok);color:var(--on)}
+.off #picon{background:var(--warn);color:var(--card)}
+.on #pbtn{border-color:var(--bad);color:var(--bad)}
+.off #pbtn{border-color:var(--ok);background:var(--ok);color:var(--on)}
+#pask{margin-top:12px;padding:12px;border:2px solid var(--warn);border-radius:14px}
+#pask p{margin:0 0 10px;font-weight:600}
+#pyes{border-color:var(--bad);color:var(--bad)}
+#pnote:empty{display:none}
+#offbar{padding:8px 12px;border-radius:12px;border:2px solid var(--warn);background:var(--card);color:var(--warn);font-weight:700;text-align:center}
+/* Shortcuts at the bottom, like an app */
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:4px;padding:6px 8px max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--rule)}
+#nav button{flex:1;min-width:0;padding:8px 2px;border:0;background:none;color:var(--dim);font-size:14px}
+#power,#cellcard,#ranges,#ubox,#top{scroll-margin-top:84px}
 #reset{max-width:240px}
 #info .wide{grid-column:span 2}
 #cells{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-variant-numeric:tabular-nums;font-size:15px}
@@ -85,7 +117,8 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
 @media(min-width:900px){
   body{max-width:1100px}
   .main{max-width:480px}
-  #hero{grid-template-columns:repeat(4,1fr)}
+  #hero{grid-template-columns:200px repeat(3,1fr)}
+  #ringbox{grid-row:auto}
   #info{grid-template-columns:repeat(5,1fr)}
   .split{display:grid;grid-template-columns:3fr 2fr;gap:12px;align-items:start}
   .split>.card{margin:0;min-width:0}
@@ -94,7 +127,7 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
 </style>
 </head>
 <body>
-<header>
+<header id="top">
   <div><h1>BMS Monitor</h1><div id="devname"></div></div>
   <button id="theme">Theme: Auto</button>
 </header>
@@ -104,6 +137,7 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
 <div class="row main"><button id="go" disabled>Connect</button><button id="demo" disabled>Demo dekho</button></div>
 <div id="stick">
   <p id="banner" hidden>DEMO - eta nokol data, tomar battery na</p>
+  <div id="offbar" hidden>Battery OFF ache, bike cholbe na</div>
   <div id="stale" hidden></div>
   <div id="alert" role="alert"></div>
   <div id="more" hidden></div>
@@ -113,7 +147,16 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
 <p id="notemp" class="small" hidden>Temp sensor nai, tai temp alarm bondho.</p>
 <p id="socnote" class="card" hidden></p>
 <div id="values">
-  <div class="grid" id="hero"></div>
+  <div id="hero">
+    <div id="ringbox"><svg id="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)"/></svg></div>
+  </div>
+  <section class="card na" id="power" aria-label="Battery on off">
+    <div class="prow"><svg id="picon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+      <div><b id="pword">Battery ?</b><span id="pinfo"></span></div>
+      <button id="pbtn" disabled>Battery OFF koro</button></div>
+    <div id="pask" hidden><p id="pq"></p><div class="row"><button id="pno">Na, thak</button><button id="pyes" disabled>Hae</button></div></div>
+    <p id="pnote" class="small" role="status"></p>
+  </section>
   <div class="grid" id="info"></div>
   <div class="split">
     <section class="card" id="cellcard"><h2>Cells</h2><div id="cells" role="list" aria-label="Cell voltage"></div><p id="nocells" class="small">Ekhono cell data nai.</p></section>
@@ -161,16 +204,39 @@ footer{margin-top:16px;color:var(--dim);font-size:14px}
   <pre id="log"></pre>
   <div class="row"><button id="logcopy">Copy</button><button id="logclear">Clear</button></div>
 </details>
-<footer>Shudhu dekhar jonno. Battery protect kore BMS ar charger, ei page na.</footer>
+<footer>Battery protect kore BMS ar charger, ei page na. OFF korleo battery-r bhitore 80V thake: tar-er kaj-er age plug khulo.</footer>
+<nav id="nav" aria-label="Page-er bhag"><button data-to="top">Live</button><button data-to="power">ON/OFF</button><button data-to="cellcard">Cells</button><button data-to="ranges">Chart</button><button data-to="ubox">Alert</button></nav>
 <script>
 /* ===== PART A: pure functions. No DOM and no clock here, so node can test them. ===== */
 
-// READ ONLY: these three read commands are the only bytes ever sent to the BMS.
+// The three read commands, sent all the time.
 const COMMANDS = Object.freeze({
   3: Object.freeze([0xDD,0xA5,0x03,0x00,0xFF,0xFD,0x77]),  // voltage, current, temps...
   4: Object.freeze([0xDD,0xA5,0x04,0x00,0xFF,0xFC,0x77]),  // cell voltages
   5: Object.freeze([0xDD,0xA5,0x05,0x00,0xFF,0xFB,0x77]),  // BMS name
 });
+
+// The only two commands that change anything: battery output OFF and ON (JBD protocol, register E1).
+// OFF closes only the discharge MOS, so charging still works. They are sent once, only after two presses by the user.
+const SWITCH = Object.freeze({
+  off: Object.freeze([0xDD,0x5A,0xE1,0x02,0x00,0x02,0xFF,0x1B,0x77]),
+  on:  Object.freeze([0xDD,0x5A,0xE1,0x02,0x00,0x00,0xFF,0x1D,0x77]),
+});
+const SOFT_LOCK = 0x1000;   // protection bit 12: switched off by software. That is not a fault.
+
+// Why the switch may not be used now, or '' when it may. rows = newest readings, t = now.
+function switchBlock(kind, rows, basic, t){
+  const newest = rows[rows.length-1];
+  if (!basic || !newest || t - newest.t > 3000) return 'Live data nai. Age connect koro.';
+  const fault = basic.prot & ~SOFT_LOCK;
+  if (kind === 'on') return fault ? 'BMS protection ache, age karon thik koro.' : '';
+  const few = rows.filter(r => t - r.t <= LIMITS.stillMs);
+  // Every reading of the last 10 s must be there and show no real load.
+  if (few.some(r => r.a <= -LIMITS.stillAmp)) return 'Load cholche. Bike thamao, 10 second opekkha koro.';
+  if (few.some(r => r.a >= LIMITS.stillAmp)) return 'Charge hocche. Age charger khulo.';
+  if (few.length < 7 || few[0].t > t - LIMITS.stillMs + 2000) return 'Dekhchi bike thamano kina, 10 second opekkha koro.';
+  return '';
+}
 
 // Every threshold is here. Cell values are whole mV, so 3.650 V exactly is not "over 3.65".
 const LIMITS = Object.freeze({
@@ -179,7 +245,7 @@ const LIMITS = Object.freeze({
   modeAmp:0.2, restAmp:0.5, restMs:300000, gapMs:10000, socSlack:15,
   etaAmp:0.5, etaWindowMs:60000, etaMinMs:30000, etaMaxH:48,
   staleMs:6000, goodMs:10000, replyMs:2000, cellReplyMs:1500, tries:2, linkMs:15000, askGapMs:80, pollMs:1000, minPauseMs:60, sendMs:5000, lateMs:2500, cellMaxMs:4000, gapFillMs:1800000, maxAlarmLog:50, cellDrawMs:3000, cellPoints:240, slackMv:20,
-  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
+  maxMisses:4, giveUpMs:600000, frozenMs:60000, tapMs:600, stillMs:10000, stillAmp:0.3, armMs:2000, disarmMs:15000, switchMs:6000, maxRows:40000, maxLog:200, maxBuffer:600, beepMs:5000,
   barLo:2500, barHi:3650, minSpanV:1, minSpanA:2,
 });
 
@@ -331,7 +397,8 @@ function evalAlarms(sample, prevState){
     'Temp ' + top.toFixed(1) + '°C: beshi gorom.', L.samples, L.samples, 'Temp ekhon ' + top.toFixed(1) + '°C, age 45°C par korechilo.');
   step('cold', 'red', !basic ? undefined : !charging ? false : low < L.cold ? true : broken || !known.length ? undefined : pick(false, low >= L.coldClear),
     '0°C-er niche charge hocche. Charger khulo.');
-  step('prot', 'red', basic ? sample.prot !== 0 : undefined, 'BMS protection: ' + protWords(sample.prot).join(', '), 1);
+  const fault = basic ? sample.prot & ~SOFT_LOCK : 0;     // "switched off by the user" is shown elsewhere
+  step('prot', 'red', basic ? fault !== 0 : undefined, 'BMS protection: ' + protWords(fault).join(', '), 1);
   step('diff', 'warn', c ? pick(max - min > L.diff, max - min <= L.diffClear) : undefined,
     'Cell difference ' + volts(max - min) + 'V: 0.1V-er beshi.', L.samples, L.samples, 'Cell difference ekhon ' + volts(max - min) + 'V, age 0.1V par korechilo.');
   step('tempbad', 'warn', basic && temps.length ? broken : undefined, 'Sensor noshto ba khub gorom, haat na diye check koro.');
@@ -632,7 +699,14 @@ if (typeof document !== 'undefined') {
       }
   }
 
-  // The only place that sends to the BMS. It takes a register number, never bytes.
+  function write(l, list){
+    const bytes = new Uint8Array(list), props = l.tx.properties || {};   // not every browser has properties
+    const quick = l.tx.writeValueWithoutResponse && (props.writeWithoutResponse || !l.tx.writeValue);
+    log('TX', hex(bytes));
+    return Promise.resolve(quick ? l.tx.writeValueWithoutResponse(bytes) : l.tx.writeValue(bytes));
+  }
+
+  // Asks the BMS something. It takes a register number, never bytes.
   async function ask(l, reg){
     let problem;
     for (let i = 0; i < LIMITS.tries; i++) {     // a sleeping module can miss the first command
@@ -644,10 +718,7 @@ if (typeof document !== 'undefined') {
           l.waiting = {reg, done, fail, sentAt:now()};
           // Shorter for cells and name: when they never answer, reply 03 must still come within staleMs.
           timer = setTimeout(() => fail(err('BMS uttor dey nai')), reg === 3 ? LIMITS.replyMs : LIMITS.cellReplyMs);
-          const bytes = new Uint8Array(COMMANDS[reg]), props = l.tx.properties || {};   // not every browser has properties
-          const quick = l.tx.writeValueWithoutResponse && (props.writeWithoutResponse || !l.tx.writeValue);
-          log('TX', hex(bytes));
-          Promise.resolve(quick ? l.tx.writeValueWithoutResponse(bytes) : l.tx.writeValue(bytes)).catch(fail);
+          write(l, COMMANDS[reg]).catch(fail);
         });
       } catch (e) { problem = toErr(e); }
       finally { clearTimeout(timer); l.waiting = null; }
@@ -657,6 +728,7 @@ if (typeof document !== 'undefined') {
   }
 
   function closeLink(){
+    order = null;                               // an order never waits for another connection
     const l = link; link = null;
     if (!l) return;
     if (l.rx) l.rx.removeEventListener('characteristicvaluechanged', l.onData);
@@ -709,6 +781,62 @@ if (typeof document !== 'undefined') {
   }
 
   // Asks again and again until the connection is lost (throws) or gen changes (returns).
+  /* --- Battery ON / OFF --- */
+  // step: '' = nothing, 'arm' = asking the user, 'wait' = sent, waiting for the BMS to show it
+  let order = null, sw = {step:'', kind:'', at:0, note:''};
+  const blockNow = kind => state !== 'live' || isStale() ? 'Live data nai. Age connect koro.' : switchBlock(kind, rows, last && last.basic, now());
+  // Runs between two questions, so it never mixes with a reply. Sent once: a lost command is not repeated by itself.
+  async function doOrder(l){
+    const kind = order; order = null;
+    const no = blockNow(kind);
+    if (no) { sw = {step:'', kind, at:0, note:'Pathano hoy nai: ' + no}; return showSwitch(); }
+    sw = {step:'wait', kind, at:now(), note:''};
+    showSwitch();
+    try { await write(l, SWITCH[kind]); }
+    catch (e) { sw = {step:'', kind, at:0, note:'Jay nai: ' + toErr(e).message}; showSwitch(); }
+    await l.pause(LIMITS.askGapMs * 3);
+  }
+  // Only the MOS state that the BMS reports counts as done.
+  function checkSwitch(basic){
+    if (sw.step !== 'wait') return;
+    if (sw.kind === 'off' ? !basic.dsg : basic.dsg) sw = {step:'', kind:sw.kind, at:0, note:sw.kind === 'off' ? 'OFF hoyeche. BMS confirm koreche.' : 'ON hoyeche. BMS confirm koreche.'};
+    else if (now() - sw.at > LIMITS.switchMs) sw = {step:'', kind:sw.kind, at:0, note:!basic.chg && sw.kind === 'off'
+      ? 'Ulta kaj hoyeche: charge bondho hoyeche. "Battery ON koro" chapo.' : 'BMS mane nai. JBD app-e password deya thakte pare.'};
+  }
+  function showSwitch(){
+    const b = last && last.basic, live = state === 'live' && !isStale() && b;
+    if (sw.step === 'wait' && !live && now() - sw.at > LIMITS.switchMs) sw = {step:'', kind:sw.kind, at:0, note:'Jana jay nai hoyeche kina. Abar connect kore dekho.'};
+    if (sw.step === 'arm' && (!live || now() - sw.at > LIMITS.disarmMs || blockNow(sw.kind))) sw = {step:'', kind:sw.kind, at:0, note:blockNow(sw.kind)};
+    // An OFF charge MOS alone also needs ON, or nobody could undo it here.
+    const kind = live && (!b.dsg || !b.chg) ? 'on' : 'off', no = live ? blockNow(kind) : 'Connect korle ekhane battery on/off kora jabe.';
+    $('power').className = 'card ' + (!live ? 'na' : b.dsg ? 'on' : 'off');
+    setText($('pword'), !live ? 'Battery ?' : b.dsg ? 'Battery ON' : 'Battery OFF');
+    setText($('pinfo'), !live ? 'Obostha jana nai' : b.dsg ? 'Bike-e current jete pare' : 'Bike cholbe na. Tar-e haat diyo na, bhitore 80V thake.');
+    $('pbtn').hidden = sw.step === 'arm';
+    setText($('pbtn'), sw.step === 'wait' ? 'Opekkha...' : kind === 'on' ? 'Battery ON koro' : 'Battery OFF koro');
+    $('pbtn').disabled = !!no || sw.step === 'wait' || !!order;
+    $('pask').hidden = sw.step !== 'arm';
+    const left = Math.ceil((LIMITS.armMs - (now() - sw.at)) / 1000);
+    $('pyes').disabled = sw.step !== 'arm' || left > 0;
+    setText($('pyes'), (sw.kind === 'off' ? 'Hae, OFF koro' : 'Hae, ON koro') + (left > 0 && sw.step === 'arm' ? ' (' + left + ')' : ''));
+    setText($('pnote'), sw.note || no);
+    $('offbar').hidden = !(live && !b.dsg);
+  }
+  $('pbtn').onclick = () => {
+    const kind = last && last.basic && last.basic.dsg && last.basic.chg ? 'off' : 'on';
+    if (blockNow(kind) || sw.step || order) return showSwitch();
+    sw = {step:'arm', kind, at:now(), note:''};
+    setText($('pq'), kind === 'off' ? 'Bike thamano ar chabi OFF ache? Cholonto bike-e OFF korle durghotona hobe.' : 'Chabi OFF, throttle chhara, ar keu tar-e haat dey nai?');
+    showSwitch();
+    $('pno').focus();
+  };
+  $('pno').onclick = () => { sw = {step:'', kind:sw.kind, at:0, note:''}; showSwitch(); };
+  $('pyes').onclick = () => {
+    if (sw.step !== 'arm' || now() - sw.at < LIMITS.armMs) return;
+    order = sw.kind; sw = {step:'wait', kind:order, at:now(), note:''};
+    showSwitch();
+  };
+
   async function poll(l, my, onGood){
     let misses = 0, named = false;
     const stillLinked = () => { if (l.dead) throw err('Connection gese'); };
@@ -737,6 +865,8 @@ if (typeof document !== 'undefined') {
         }
       } else if (++misses >= LIMITS.maxMisses) throw err('BMS uttor dey nai');
       stillLinked();
+      if (order) await doOrder(l);
+      if (my !== gen) return;
       // One round starts every second. A slow reply makes the pause shorter, never the questions overlap.
       await l.pause(Math.max(LIMITS.minPauseMs, LIMITS.pollMs - (now() - began)));
       if (my !== gen) return;
@@ -868,6 +998,7 @@ if (typeof document !== 'undefined') {
     if (t - goodSince >= LIMITS.goodMs) lossBeeped = false;
     last = {basic, t};
     rest = restStep(rest, basic.amp, t);
+    checkSwitch(basic);
     judge(Object.assign({user}, basic));
     render(); drawCharts(); showAge();
   }
@@ -910,7 +1041,7 @@ if (typeof document !== 'undefined') {
     return {box:d, value:b};
   }
   const T = {
-    volt:tile('hero','Voltage'), amp:tile('hero','Current'), watt:tile('hero','Power'), soc:tile('hero','BMS %'),
+    soc:tile('ringbox','BMS %'), volt:tile('hero','Voltage'), amp:tile('hero','Current'), watt:tile('hero','Power'),
     eta:tile('info','Koto time lagbe', true), cap:tile('info','Baki / full'), diff:tile('info','Cell difference'),
     max:tile('info','Max cell'), min:tile('info','Min cell'), temp:tile('info','Temp'),
     chg:tile('info','Charge MOS'), dsg:tile('info','Discharge MOS'), cyc:tile('info','Cycles')};
@@ -946,6 +1077,7 @@ if (typeof document !== 'undefined') {
     if (!b) {
       for (const k in T) set(k, '-');
       setText(modeWord, '-');
+      $('arc').setAttribute('stroke-dasharray', '0 100');
       buildCells(0);
     } else {
       set('volt', b.volt.toFixed(2) + ' V');
@@ -953,6 +1085,7 @@ if (typeof document !== 'undefined') {
       setText(modeWord, MODE[mode(b.amp)]);
       set('watt', Math.round(b.volt * b.amp) + ' W');
       set('soc', b.soc + ' %');
+      $('arc').setAttribute('stroke-dasharray', Math.max(0, Math.min(100, b.soc)) + ' 100');
       set('cap', b.left.toFixed(1) + ' / ' + b.full.toFixed(1) + ' Ah');
       // With 3 sensors JBD sends the MOS first; checked against the JBD app on a DB24S BMS.
       const names = b.temps.length === 3 ? ['MOS ', 'T1 ', 'T2 '] : [];
@@ -1021,7 +1154,7 @@ if (typeof document !== 'undefined') {
     if (old !== wasOld) { wasOld = old; drawCharts(); drawCells(true); showAlarmLog(); }
     if (old && state === 'live') lossBeep();
 
-    showRate();
+    showRate(); showSwitch();
     const cellsOld = cellsAreOld();
     for (const el of [$('cellcard'), T.diff.box, T.max.box, T.min.box]) el.classList.toggle('old', cellsOld);
     $('nocells').hidden = !!shown && !cellsOld;
@@ -1330,9 +1463,15 @@ if (typeof document !== 'undefined') {
   if (!Object.keys(THEMES).includes(theme)) theme = 'auto';
   $('theme').onclick = () => { theme = {auto:'light', light:'dark', dark:'auto'}[theme]; setTheme(theme); };
 
+  for (const b of $('nav').children) b.onclick = () => {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $(b.dataset.to).scrollIntoView({behavior:calm ? 'auto' : 'smooth', block:'start'});
+    if (b.dataset.to === 'ubox') $('ubox').open = true;
+  };
+
   /* --- Start --- */
   clearData();
-  loadUser(); setTheme(theme); setRange(5); showSound(); render(); goIdle();
+  loadUser(); setTheme(theme); setRange(5); showSound(); render(); goIdle(); showSwitch();
   if (!hasBt()) for (const ms of [500, 1500, 4000]) setTimeout(() => { if (state === 'idle' && hasBt()) goIdle(); }, ms);
   readSetup();
   window.addEventListener('hashchange', readSetup);
